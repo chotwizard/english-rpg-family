@@ -1,0 +1,10 @@
+{
+  "name": "English RPG Mastery - Family Edition",
+  "short_name": "English RPG",
+  "description": "เกมฝึกภาษาอังกฤษ RPG สำหรับครอบครัว พร้อมระบบ SRS, AI Voice Roleplay และ Family PIN",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "orientation": "portrait"
+}
