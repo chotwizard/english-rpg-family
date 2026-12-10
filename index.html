@@ -576,9 +576,15 @@
         </div>
 
         <div class="space-y-2 pt-1 border-t border-slate-700/80">
-          <button id="rpMicBtn" type="button" onclick="startRoleplayMic()" class="w-full py-3.5 rounded-xl bg-sky-600 hover:bg-sky-500 font-bold text-white transition flex items-center justify-center gap-2">
-            🎙️ กดเพื่อพูดตอบโต้
-          </button>
+          <div id="rpLiveStatus" class="hidden px-3 py-2 rounded-xl bg-rose-950/45 border border-rose-500/40 text-xs text-cyan-200 leading-relaxed"></div>
+          <div class="flex gap-2">
+            <button id="rpMicBtn" type="button" onclick="startRoleplayMic()" class="flex-1 py-3.5 rounded-xl bg-sky-600 hover:bg-sky-500 font-bold text-white transition flex items-center justify-center gap-2">
+              🎙️ กดเพื่อพูดตอบโต้
+            </button>
+            <button id="rpMicCancelBtn" type="button" onclick="cancelRoleplayMic()" class="hidden px-3.5 py-3.5 rounded-xl bg-slate-700 hover:bg-slate-600 font-bold text-xs text-slate-200 transition shrink-0">
+              ✕ ยกเลิก
+            </button>
+          </div>
           <div class="flex gap-2">
             <input id="rpTextInput" type="text" placeholder="หรือพิมพ์ภาษาอังกฤษตอบตรงนี้แล้วกด Enter..." class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-600 text-sm text-white focus:outline-none focus:border-cyan-400">
             <button id="rpSendBtn" type="button" onclick="sendRoleplayText()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-bold text-white">ส่ง</button>
@@ -2237,6 +2243,7 @@
     }
 
     function showView(viewId) {
+      stopActiveVoiceRecorder(true);
       if (viewId !== 'audioLoopView') stopAudioLoop();
       if (viewId !== 'blitzView') stopBlitzTimer();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -3041,9 +3048,181 @@
       }
     }
 
+    // ==================== CONTINUOUS SMART VOICE RECORDER (NO PREMATURE CUTOFF) ====================
+    let activeVoiceRecorder = null;
+
+    function mergeTranscriptSafe(baseText, extraText) {
+      const base = String(baseText || '').trim();
+      const extra = String(extraText || '').trim();
+      if (!extra) return base;
+      if (!base) return extra;
+      if (base.toLowerCase().endsWith(extra.toLowerCase())) return base;
+      return (base + ' ' + extra).replace(/\s+/g, ' ').trim();
+    }
+
+    function stopActiveVoiceRecorder(cancelMode) {
+      if (!activeVoiceRecorder) return;
+      const recCtrl = activeVoiceRecorder;
+      activeVoiceRecorder = null;
+      if (cancelMode) recCtrl.cancel();
+      else recCtrl.finish();
+    }
+
+    /**
+     * ระบบอัดเสียงพูดต่อเนื่อง (continuous + interimResults + auto-resume)
+     * ไม่ตัดไมค์กลางคันเมื่อหยุดหายใจหรือหยุดคิดคำศัพท์ รองรับทั้ง Windows Chrome และ Android Chrome
+     */
+    function startContinuousVoiceRecorder(opts) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return null;
+
+      stopActiveVoiceRecorder(true);
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+      const maxDurationMs = Number(opts.maxDurationMs) || 60000;
+      const startedAt = Date.now();
+      let rec = null;
+      let committedText = '';
+      let sessionFinal = '';
+      let sessionInterim = '';
+      let stoppedByUser = false;
+      let cancelled = false;
+      let fatalError = false;
+      let completed = false;
+      let restartTimer = null;
+      let stopFallbackTimer = null;
+
+      const clearTimers = () => {
+        if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
+        if (stopFallbackTimer) { clearTimeout(stopFallbackTimer); stopFallbackTimer = null; }
+      };
+
+      const getCombinedText = () => {
+        let out = mergeTranscriptSafe(committedText, sessionFinal);
+        out = mergeTranscriptSafe(out, sessionInterim);
+        return out;
+      };
+
+      const finalizeOnce = (mode, errCode) => {
+        if (completed) return;
+        completed = true;
+        clearTimers();
+        if (activeVoiceRecorder === controller) activeVoiceRecorder = null;
+        const finalResult = getCombinedText();
+        if (mode === 'cancel') {
+          if (opts.onCancel) opts.onCancel();
+        } else if (mode === 'error') {
+          if (opts.onError) opts.onError(errCode || 'unknown', finalResult);
+        } else {
+          if (opts.onFinish) opts.onFinish(finalResult);
+        }
+      };
+
+      const launchSession = () => {
+        if (completed || cancelled || stoppedByUser || fatalError) return;
+        rec = new SpeechRec();
+        rec.lang = opts.lang || ACCENTS[accentIdx].lang;
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+
+        rec.onresult = (event) => {
+          if (completed || cancelled) return;
+          let finals = '';
+          let interims = '';
+          for (let i = 0; i < event.results.length; i++) {
+            const res = event.results[i];
+            const chunk = (res[0] && res[0].transcript) ? String(res[0].transcript) : '';
+            if (res.isFinal) finals += chunk + ' ';
+            else interims += chunk;
+          }
+          sessionFinal = finals.trim();
+          sessionInterim = interims.trim();
+          if (opts.onTranscript) {
+            opts.onTranscript(getCombinedText(), Boolean(sessionInterim));
+          }
+        };
+
+        rec.onerror = (event) => {
+          const errCode = event && event.error ? event.error : 'unknown';
+          if (cancelled || completed) return;
+          // ปล่อยผ่าน no-speech และ aborted ระหว่างพักหายใจเพื่อให้ onend ฟังต่ออัตโนมัติ
+          if (errCode === 'no-speech' && !stoppedByUser) return;
+          if (errCode === 'aborted' && (stoppedByUser || cancelled)) return;
+          fatalError = true;
+          try { rec.abort(); } catch (e) {}
+          finalizeOnce('error', errCode);
+        };
+
+        rec.onend = () => {
+          if (completed) return;
+          // เก็บข้อความจากรอบนี้ก่อนเริ่มฟังต่อหรือส่งผลลัพธ์
+          const chunk = sessionFinal || sessionInterim;
+          if (chunk) {
+            committedText = mergeTranscriptSafe(committedText, chunk);
+          }
+          sessionFinal = '';
+          sessionInterim = '';
+
+          if (cancelled) {
+            finalizeOnce('cancel');
+            return;
+          }
+          if (fatalError) return;
+          if (stoppedByUser || (Date.now() - startedAt >= maxDurationMs)) {
+            finalizeOnce('finish');
+            return;
+          }
+
+          // เบราว์เซอร์หยุดเองระหว่างผู้เรียนหยุดคิดคำ -> รีสตาร์ตฟังต่ออัตโนมัติทันที
+          restartTimer = setTimeout(() => {
+            restartTimer = null;
+            if (!completed && !cancelled && !stoppedByUser && !fatalError) {
+              try {
+                launchSession();
+              } catch (e) {
+                finalizeOnce('finish');
+              }
+            }
+          }, 120);
+        };
+
+        try {
+          rec.start();
+        } catch (e) {
+          fatalError = true;
+          finalizeOnce('error', e.message || 'start-failed');
+        }
+      };
+
+      const controller = {
+        mode: opts.mode || 'generic',
+        finish: () => {
+          if (completed) return;
+          stoppedByUser = true;
+          if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
+          try { if (rec) rec.stop(); } catch (e) {}
+          stopFallbackTimer = setTimeout(() => finalizeOnce('finish'), 350);
+        },
+        cancel: () => {
+          if (completed) return;
+          cancelled = true;
+          clearTimers();
+          try { if (rec) rec.abort(); } catch (e) {}
+          finalizeOnce('cancel');
+        }
+      };
+
+      activeVoiceRecorder = controller;
+      launchSession();
+      return controller;
+    }
+
     function setRpInputBusy(busy, customBtnLabel) {
       rpBusy = busy;
       const micBtn = document.getElementById('rpMicBtn');
+      const cancelBtn = document.getElementById('rpMicCancelBtn');
+      const liveBox = document.getElementById('rpLiveStatus');
       const textInp = document.getElementById('rpTextInput');
       const sendBtn = document.getElementById('rpSendBtn');
       const finishBtn = document.getElementById('btnFinishRp');
@@ -3052,20 +3231,29 @@
       textInp.disabled = busy;
       sendBtn.disabled = busy;
       finishBtn.disabled = busy;
+      if (cancelBtn) cancelBtn.classList.add('hidden');
+      if (liveBox) liveBox.classList.add('hidden');
 
       if (busy) {
         micBtn.textContent = customBtnLabel || '⏳ Gemini กำลังคิดคำตอบ...';
-        micBtn.classList.remove('bg-sky-600', 'hover:bg-sky-500', 'bg-rose-600', 'pulse-mic');
+        micBtn.classList.remove('bg-sky-600', 'hover:bg-sky-500', 'bg-rose-600', 'hover:bg-rose-500', 'pulse-mic');
         micBtn.classList.add('bg-slate-700');
       } else {
         micBtn.textContent = '🎙️ กดเพื่อพูดตอบโต้';
-        micBtn.classList.remove('bg-slate-700', 'bg-rose-600', 'pulse-mic');
+        micBtn.classList.remove('bg-slate-700', 'bg-rose-600', 'hover:bg-rose-500', 'pulse-mic');
         micBtn.classList.add('bg-sky-600', 'hover:bg-sky-500');
       }
     }
 
     function startRoleplayMic() {
       if (rpBusy) return;
+
+      // หากกำลังอัดเสียงอยู่ การกดซ้ำจะเป็นการ "พูดจบแล้ว กดส่ง"
+      if (activeVoiceRecorder && activeVoiceRecorder.mode === 'roleplay') {
+        activeVoiceRecorder.finish();
+        return;
+      }
+
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) {
         showToast('เบราว์เซอร์นี้ไม่รองรับไมค์ในหน้าเว็บ กรุณาใช้ Chrome หรือพิมพ์ตอบด้านล่าง', 'warning');
@@ -3073,49 +3261,67 @@
         return;
       }
 
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      const rec = new SpeechRec();
-      rec.lang = ACCENTS[accentIdx].lang;
-      rec.interimResults = false;
-      rec.maxAlternatives = 1;
-
-      let gotResult = false;
       const micBtn = document.getElementById('rpMicBtn');
-      micBtn.textContent = '🔴 กำลังฟังเสียงพูดของคุณ... พูดภาษาอังกฤษได้เลย';
-      micBtn.classList.remove('bg-sky-600', 'hover:bg-sky-500');
-      micBtn.classList.add('bg-rose-600', 'pulse-mic');
-      micBtn.disabled = true;
+      const cancelBtn = document.getElementById('rpMicCancelBtn');
+      const liveBox = document.getElementById('rpLiveStatus');
+      const textInp = document.getElementById('rpTextInput');
 
-      rec.onresult = (event) => {
-        gotResult = true;
-        const spoken = event.results[0][0].transcript;
-        micBtn.classList.remove('pulse-mic');
-        submitRoleplayUserMessage(spoken);
-      };
-      rec.onerror = (event) => {
-        gotResult = true;
-        setRpInputBusy(false);
-        const errCode = event && event.error ? event.error : 'unknown';
-        if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
-          showToast('กรุณากดอนุญาต (Allow) สิทธิ์ไมโครโฟนที่แถบที่อยู่ด้านบนของ Chrome', 'warning');
-        } else if (errCode === 'audio-capture') {
-          showToast('ไม่พบไมโครโฟนในอุปกรณ์นี้ กรุณาพิมพ์ตอบด้านล่างแทน', 'error');
-        } else if (errCode !== 'aborted') {
-          showToast('จับเสียงไม่ได้ (' + errCode + ') ลองกดพูดใหม่อีกครั้ง', 'warning');
+      micBtn.textContent = '⏹️ พูดจบแล้ว — กดเพื่อส่งคำตอบ';
+      micBtn.classList.remove('bg-sky-600', 'hover:bg-sky-500', 'bg-slate-700');
+      micBtn.classList.add('bg-rose-600', 'hover:bg-rose-500', 'pulse-mic');
+      cancelBtn.classList.remove('hidden');
+      liveBox.classList.remove('hidden');
+      liveBox.innerHTML = '🔴 <b>กำลังฟังต่อเนื่อง...</b> หยุดหายใจหรือคิดคำได้ ไม่ตัดกลางคัน พูดจบแล้วกดปุ่มแดงเพื่อส่งครับ';
+      textInp.value = '';
+
+      startContinuousVoiceRecorder({
+        mode: 'roleplay',
+        lang: ACCENTS[accentIdx].lang,
+        onTranscript: (liveText) => {
+          textInp.value = liveText;
+          liveBox.innerHTML = liveText
+            ? '🎙️ จับเสียงได้: <span class="text-white font-semibold">"' + escapeHtml(liveText) + '"</span> <span class="text-slate-400">(พูดต่อได้ หรือกดปุ่มแดงเพื่อส่ง)</span>'
+            : '🔴 <b>กำลังฟังต่อเนื่อง...</b> พูดภาษาอังกฤษได้เลยครับ';
+        },
+        onFinish: (finalText) => {
+          setRpInputBusy(false);
+          const clean = String(finalText || textInp.value || '').trim();
+          if (!clean) {
+            showToast('ยังไม่ได้ยินเสียงพูด ลองกดไมค์พูดใหม่อีกครั้งครับ', 'warning');
+            return;
+          }
+          textInp.value = '';
+          submitRoleplayUserMessage(clean);
+        },
+        onCancel: () => {
+          setRpInputBusy(false);
+          textInp.value = '';
+        },
+        onError: (errCode) => {
+          setRpInputBusy(false);
+          if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
+            showToast('กรุณากดอนุญาต (Allow) สิทธิ์ไมโครโฟนที่แถบที่อยู่ด้านบนของ Chrome', 'warning');
+          } else if (errCode === 'audio-capture') {
+            showToast('ไม่พบไมโครโฟนในอุปกรณ์นี้ กรุณาพิมพ์ตอบด้านล่างแทน', 'error');
+          } else {
+            showToast('จับเสียงไม่ได้ (' + errCode + ') ลองกดพูดใหม่อีกครั้ง', 'warning');
+          }
         }
-      };
-      rec.onend = () => { if (!gotResult) setRpInputBusy(false); };
+      });
+    }
 
-      try {
-        rec.start();
-      } catch (e) {
-        setRpInputBusy(false);
-        showToast('เปิดไมโครโฟนไม่สำเร็จ: ' + e.message, 'error');
-      }
+    function cancelRoleplayMic() {
+      stopActiveVoiceRecorder(true);
+      setRpInputBusy(false);
+      document.getElementById('rpTextInput').value = '';
     }
 
     function sendRoleplayText() {
       if (rpBusy) return;
+      if (activeVoiceRecorder && activeVoiceRecorder.mode === 'roleplay') {
+        stopActiveVoiceRecorder(true);
+        setRpInputBusy(false);
+      }
       const inp = document.getElementById('rpTextInput');
       const txt = inp.value.trim();
       if (!txt) return;
@@ -3626,19 +3832,20 @@
     }
 
     function renderSpeakingUI(container, item) {
+      stopActiveVoiceRecorder(true);
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 
       const statusBox = document.createElement('div');
       statusBox.className = 'p-3 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-slate-300 min-h-[48px] leading-relaxed';
       statusBox.textContent = SpeechRec
-        ? 'กดปุ่มไมโครโฟนด้านล่าง แล้วพูดประโยคเป้าหมายให้ชัดเจน (รองรับไมค์เต็มระบบบน GitHub Pages)'
+        ? 'กดปุ่มไมค์ด้านล่าง พูดจนจบประโยค (หยุดคิดคำได้ไม่ตัดกลางคัน) แล้วกดปุ่มแดงอีกครั้งเพื่อตรวจคำตอบ'
         : 'เบราว์เซอร์นี้ไม่รองรับไมค์ในหน้าเว็บ กรุณาพิมพ์ตอบด้านล่างแทนครับ';
       container.appendChild(statusBox);
 
       const fallbackWrap = document.createElement('div');
       fallbackWrap.className = 'flex gap-2';
       const fallbackInput = document.createElement('input');
-      fallbackInput.placeholder = 'หรือพิมพ์ประโยคตอบกลับที่นี่...';
+      fallbackInput.placeholder = 'ข้อความจากเสียงพูดจะขึ้นที่นี่ (หรือพิมพ์ตอบเอง)...';
       fallbackInput.className = 'flex-1 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-sm text-white focus:outline-none focus:border-sky-400';
       const fallbackBtn = document.createElement('button');
       fallbackBtn.type = 'button';
@@ -3646,6 +3853,7 @@
       fallbackBtn.className = 'px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-bold text-white shrink-0';
 
       const submitFallback = () => {
+        stopActiveVoiceRecorder(true);
         if (!fallbackInput.value.trim()) return;
         evaluateSpeaking(fallbackInput.value, item);
       };
@@ -3655,62 +3863,88 @@
       fallbackWrap.appendChild(fallbackBtn);
 
       if (SpeechRec) {
+        const micRow = document.createElement('div');
+        micRow.className = 'flex gap-2';
+
         const micBtn = document.createElement('button');
         micBtn.type = 'button';
         micBtn.textContent = '🎙️ กดเพื่อเริ่มพูด';
-        micBtn.className = 'w-full py-3.5 rounded-xl bg-sky-600 hover:bg-sky-500 font-bold transition';
+        micBtn.className = 'flex-1 py-3.5 rounded-xl bg-sky-600 hover:bg-sky-500 font-bold text-white transition';
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.textContent = '✕ ยกเลิก';
+        cancelBtn.className = 'hidden px-3.5 py-3.5 rounded-xl bg-slate-700 hover:bg-slate-600 font-bold text-xs text-slate-200 transition shrink-0';
 
         const resetMicBtn = (label) => {
           micBtn.textContent = label || '🎙️ กดเพื่อเริ่มพูดอีกครั้ง';
-          micBtn.classList.remove('bg-rose-600', 'pulse-mic');
+          micBtn.classList.remove('bg-rose-600', 'hover:bg-rose-500', 'pulse-mic');
           micBtn.classList.add('bg-sky-600', 'hover:bg-sky-500');
           micBtn.disabled = false;
+          cancelBtn.classList.add('hidden');
         };
 
-        micBtn.addEventListener('click', () => {
-          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-          const rec = new SpeechRec();
-          rec.lang = ACCENTS[accentIdx].lang;
-          rec.interimResults = false;
-          rec.maxAlternatives = 1;
-
-          let gotResult = false;
-          micBtn.textContent = '🔴 กำลังฟังเสียงพูดของคุณ...';
-          micBtn.classList.remove('bg-sky-600', 'hover:bg-sky-500');
-          micBtn.classList.add('bg-rose-600', 'pulse-mic');
-          micBtn.disabled = true;
-
-          rec.onresult = (event) => {
-            gotResult = true;
-            const spoken = event.results[0][0].transcript;
-            micBtn.classList.remove('pulse-mic');
-            statusBox.innerHTML = 'คุณพูดว่า: <span class="text-cyan-300 font-semibold">"' + escapeHtml(spoken) + '"</span>';
-            evaluateSpeaking(spoken, item);
-          };
-          rec.onerror = (event) => {
-            gotResult = true;
-            const errCode = event && event.error ? event.error : 'unknown';
-            if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
-              statusBox.innerHTML = '<span class="text-amber-300 font-semibold">⚠️ กรุณากดอนุญาต (Allow) ไมโครโฟนที่แถบ URL ของ Chrome</span>';
-            } else if (errCode === 'audio-capture') {
-              statusBox.innerHTML = '<span class="text-rose-300 font-semibold">⚠️ ไม่พบไมโครโฟนในเครื่อง</span> กรุณาใช้ช่องพิมพ์ด้านล่างแทนครับ';
-            } else if (errCode === 'no-speech') {
-              statusBox.textContent = 'ไม่ได้ยินเสียงพูด กรุณากดปุ่มไมค์แล้วพูดใกล้ไมค์อีกครั้งครับ';
-            } else {
-              statusBox.textContent = 'จับเสียงไม่ได้ (' + errCode + ') ลองกดพูดใหม่หรือใช้ช่องด้านล่างแทนครับ';
-            }
-            resetMicBtn();
-          };
-          rec.onend = () => { if (!gotResult) resetMicBtn(); };
-
-          try {
-            rec.start();
-          } catch (e) {
-            statusBox.textContent = 'เปิดไมโครโฟนไม่สำเร็จ: ' + e.message;
-            resetMicBtn();
-          }
+        cancelBtn.addEventListener('click', () => {
+          stopActiveVoiceRecorder(true);
+          fallbackInput.value = '';
+          statusBox.textContent = 'ยกเลิกการอัดเสียงแล้ว กดปุ่มไมค์เพื่อเริ่มพูดใหม่ได้เลยครับ';
+          resetMicBtn('🎙️ กดเพื่อเริ่มพูด');
         });
-        container.appendChild(micBtn);
+
+        micBtn.addEventListener('click', () => {
+          if (questionAnswered) return;
+
+          // กดซ้ำขณะอัดเสียง -> หยุดและส่งตรวจคำตอบทันที
+          if (activeVoiceRecorder && activeVoiceRecorder.mode === 'speaking') {
+            activeVoiceRecorder.finish();
+            return;
+          }
+
+          micBtn.textContent = '⏹️ พูดจบแล้ว — กดเพื่อตรวจคำตอบ';
+          micBtn.classList.remove('bg-sky-600', 'hover:bg-sky-500');
+          micBtn.classList.add('bg-rose-600', 'hover:bg-rose-500', 'pulse-mic');
+          cancelBtn.classList.remove('hidden');
+          fallbackInput.value = '';
+          statusBox.innerHTML = '🔴 <b>กำลังฟังต่อเนื่อง...</b> พูดภาษาอังกฤษจนจบประโยค แล้วกดปุ่มสีแดงเพื่อส่งตรวจครับ';
+
+          startContinuousVoiceRecorder({
+            mode: 'speaking',
+            lang: ACCENTS[accentIdx].lang,
+            onTranscript: (liveText) => {
+              fallbackInput.value = liveText;
+              statusBox.innerHTML = liveText
+                ? '🎙️ กำลังจับเสียง: <span class="text-cyan-300 font-semibold">"' + escapeHtml(liveText) + '"</span>'
+                : '🔴 <b>กำลังฟังต่อเนื่อง...</b> พูดภาษาอังกฤษได้เลยครับ';
+            },
+            onFinish: (finalText) => {
+              resetMicBtn();
+              const clean = String(finalText || fallbackInput.value || '').trim();
+              if (!clean) {
+                statusBox.textContent = 'ยังไม่ได้ยินเสียงพูด ลองกดปุ่มไมค์พูดใหม่อีกครั้งครับ';
+                return;
+              }
+              statusBox.innerHTML = 'คุณพูดว่า: <span class="text-cyan-300 font-semibold">"' + escapeHtml(clean) + '"</span>';
+              evaluateSpeaking(clean, item);
+            },
+            onCancel: () => {
+              resetMicBtn('🎙️ กดเพื่อเริ่มพูด');
+            },
+            onError: (errCode) => {
+              if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
+                statusBox.innerHTML = '<span class="text-amber-300 font-semibold">⚠️ กรุณากดอนุญาต (Allow) ไมโครโฟนที่แถบ URL ของ Chrome</span>';
+              } else if (errCode === 'audio-capture') {
+                statusBox.innerHTML = '<span class="text-rose-300 font-semibold">⚠️ ไม่พบไมโครโฟนในเครื่อง</span> กรุณาใช้ช่องพิมพ์ด้านล่างแทนครับ';
+              } else {
+                statusBox.textContent = 'จับเสียงไม่ได้ (' + errCode + ') ลองกดพูดใหม่หรือใช้ช่องด้านล่างแทนครับ';
+              }
+              resetMicBtn();
+            }
+          });
+        });
+
+        micRow.appendChild(micBtn);
+        micRow.appendChild(cancelBtn);
+        container.appendChild(micRow);
       }
 
       container.appendChild(fallbackWrap);
@@ -3720,6 +3954,7 @@
       selfBtn.textContent = '🗣️ ฉันฟังต้นแบบและฝึกพูดออกเสียงตามแล้ว (ผ่านข้อนี้)';
       selfBtn.className = 'w-full py-2.5 rounded-xl bg-emerald-900/50 hover:bg-emerald-800/70 border border-emerald-500/40 text-xs font-semibold text-emerald-200 transition';
       selfBtn.addEventListener('click', () => {
+        stopActiveVoiceRecorder(true);
         disableAnswerArea();
         const extraHtml =
           '<div class="text-xs text-emerald-300 font-semibold">🗣️ ยอดเยี่ยม! ฝึกพูดออกเสียงตามต้นแบบเรียบร้อย (Self-Check)</div>' +
@@ -3832,6 +4067,7 @@
     }
 
     function nextQuestion() {
+      stopActiveVoiceRecorder(true);
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       if (playerHp <= 0 || currentIndex + 1 >= currentPack.length) finishSession();
       else { currentIndex++; renderQuestion(); }
