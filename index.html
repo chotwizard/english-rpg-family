@@ -2106,13 +2106,9 @@
       document.body.classList.toggle('theme-kid', isKidMode);
       document.body.classList.toggle('theme-adult', !isKidMode);
       const evoHero = getHeroEvolutionTier(isKidMode, playerProfile.level || 1);
-      const heroImg = evoHero.sprite;
-      document.getElementById('loadingHeroImg').src = heroImg;
-      document.getElementById('headerHeroAvatar').src = heroImg;
-      document.getElementById('heroSprite').src = heroImg;
-      document.getElementById('resultHeroImg').src = heroImg;
-      document.getElementById('rpSummaryHeroImg').src = heroImg;
-      document.getElementById('blitzResultHeroImg').src = heroImg;
+      ['loadingHeroImg', 'headerHeroAvatar', 'heroSprite', 'resultHeroImg', 'rpSummaryHeroImg', 'blitzResultHeroImg'].forEach(id => {
+        setSpriteWithFallback(document.getElementById(id), evoHero.sprite, evoHero.fallbackSprite);
+      });
 
       document.getElementById('headerAvatarFrame').className = isKidMode
         ? 'w-12 h-12 rounded-xl bg-gradient-to-br from-sky-800 to-cyan-950 border border-sky-400/50 p-1 shrink-0 overflow-hidden shadow'
@@ -5097,16 +5093,40 @@
       petKidStage2: svgToDataUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="cdg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="55%" stop-color="#818cf8"/><stop offset="100%" stop-color="#c084fc"/></linearGradient></defs><ellipse cx="50" cy="89" rx="28" ry="6" fill="rgba(0,0,0,0.3)"/><path d="M26 48 Q4 24 22 24 Q32 30 34 46 Z" fill="#f472b6" stroke="#fde047" stroke-width="2"/><path d="M74 48 Q96 24 78 24 Q68 30 66 46 Z" fill="#f472b6" stroke="#fde047" stroke-width="2"/><ellipse cx="50" cy="64" rx="20" ry="18" fill="url(#cdg)" stroke="#e0f2fe" stroke-width="2.5"/><ellipse cx="50" cy="66" rx="10" ry="11" fill="#fef9c3"/><circle cx="50" cy="38" r="17" fill="url(#cdg)" stroke="#e0f2fe" stroke-width="2.5"/><polygon points="50,12 53,20 61,20 55,25 57,32 50,28 43,32 45,25 39,20 47,20" fill="#facc15" transform="scale(0.6) translate(33,-4)"/><circle cx="43" cy="38" r="3.8" fill="#0f172a"/><circle cx="57" cy="38" r="3.8" fill="#0f172a"/><circle cx="44.2" cy="36.5" r="1.4" fill="#fff"/><circle cx="58.2" cy="36.5" r="1.4" fill="#fff"/><path d="M45 45 Q50 50 55 45" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>')
     };
 
+    function buildSmartAssetCandidates(primaryUrl, fallbackUrl) {
+      const list = [];
+      const add = (u) => { if (u && list.indexOf(u) === -1) list.push(u); };
+      if (primaryUrl) {
+        add(primaryUrl);
+        // ถ้าเป็นไฟล์ใน ./images/ ให้ลองนามสกุลที่มักพบตอนดาวน์โหลดจากเบราว์เซอร์/Windows อัตโนมัติ
+        const m = String(primaryUrl).match(/^(\.\/images\/[^.?#]+?)\.(png|jpg|jpeg|webp)$/i);
+        if (m) {
+          const base = m[1];
+          const ext = m[2].toLowerCase();
+          const exts = ext === 'png'
+            ? ['png', 'PNG', 'jpeg', 'jpg', 'JPG', 'webp', 'png.png', 'png.jpg', 'png.jpeg']
+            : ['jpg', 'jpeg', 'JPG', 'JPEG', 'png', 'PNG', 'webp', 'jpg.jpg', 'jpg.jpeg'];
+          exts.forEach(e => add(base + '.' + e));
+        }
+      }
+      if (fallbackUrl) add(fallbackUrl);
+      return list;
+    }
+
     function setSpriteWithFallback(imgEl, primaryUrl, fallbackUrl) {
       if (!imgEl) return;
+      const candidates = buildSmartAssetCandidates(primaryUrl, fallbackUrl);
+      if (candidates.length === 0) return;
+      let idx = 0;
       imgEl.onerror = function() {
-        if (fallbackUrl && imgEl.dataset.fallbackApplied !== '1') {
-          imgEl.dataset.fallbackApplied = '1';
-          imgEl.src = fallbackUrl;
+        idx += 1;
+        if (idx < candidates.length) {
+          imgEl.src = candidates[idx];
+        } else {
+          imgEl.onerror = null;
         }
       };
-      imgEl.dataset.fallbackApplied = '0';
-      imgEl.src = primaryUrl || fallbackUrl || '';
+      imgEl.src = candidates[0];
     }
 
     function getPetSpriteUrl(key) {
@@ -5343,12 +5363,24 @@
     function renderArenaBackdropLayer(containerId, mode, kidFlag) {
       const el = document.getElementById(containerId);
       if (!el) return;
-      const svgFallback = buildArenaBackdropSvg(mode, kidFlag);
+      el.innerHTML = buildArenaBackdropSvg(mode, kidFlag);
       const bgImgUrl = getArenaImageUrl(mode, kidFlag);
-      const imgOverlay = bgImgUrl
-        ? '<img src="' + escapeHtml(bgImgUrl) + '" alt="Arena" class="absolute inset-0 w-full h-full object-cover object-bottom brightness-95" onerror="this.remove()">'
-        : '';
-      el.innerHTML = svgFallback + imgOverlay;
+      if (!bgImgUrl) return;
+      const candidates = buildSmartAssetCandidates(bgImgUrl, '');
+      let idx = 0;
+      const img = document.createElement('img');
+      img.alt = 'Arena';
+      img.className = 'absolute inset-0 w-full h-full object-cover object-bottom brightness-95';
+      img.onerror = function() {
+        idx += 1;
+        if (idx < candidates.length) {
+          img.src = candidates[idx];
+        } else {
+          img.remove();
+        }
+      };
+      img.src = candidates[0];
+      el.appendChild(img);
     }
 
     function applyBattleStageVisuals(mode, kidFlag, oppInfo) {
@@ -5759,11 +5791,11 @@
       document.getElementById('pvpResBadge').textContent = cfg.badge;
       document.getElementById('pvpResHeadline').textContent = cfg.headline;
       document.getElementById('pvpResSubtext').textContent = cfg.subtext;
-      document.getElementById('pvpResLeftImg').src = cfg.left.img;
+      setSpriteWithFallback(document.getElementById('pvpResLeftImg'), cfg.left.img, cfg.left.fallback || SPRITES.adultHero);
       document.getElementById('pvpResLeftName').textContent = cfg.left.name;
       document.getElementById('pvpResLeftScore').textContent = cfg.left.score;
       document.getElementById('pvpResLeftMeta').textContent = cfg.left.meta;
-      document.getElementById('pvpResRightImg').src = cfg.right.img;
+      setSpriteWithFallback(document.getElementById('pvpResRightImg'), cfg.right.img, cfg.right.fallback || SPRITES.adultHero);
       document.getElementById('pvpResRightName').textContent = cfg.right.name;
       document.getElementById('pvpResRightScore').textContent = cfg.right.score;
       document.getElementById('pvpResRightMeta').textContent = cfg.right.meta;
