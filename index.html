@@ -72,6 +72,113 @@
     .rp-scene-active { background-color: rgba(14, 116, 144, 0.55) !important; border-color: #38bdf8 !important; }
     .member-card-selected { border-color: #38bdf8 !important; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45); }
     .admin-tab-active { background-color: #4f46e5 !important; color: #ffffff !important; }
+
+    /* ===== v5.0 DUAL THEME (ADULT DARK FANTASY vs KID WHIMSICAL ADVENTURE) ===== */
+    body.theme-adult {
+      background: radial-gradient(circle at top, #172038 0%, #0b1120 60%, #060a14 100%);
+    }
+    body.theme-kid {
+      background: radial-gradient(circle at top, #0c4a6e 0%, #0f172a 58%, #0b1326 100%);
+    }
+    body.theme-kid .card-glass {
+      background: rgba(18, 43, 71, 0.88);
+      border: 1.5px solid rgba(56, 189, 248, 0.34);
+      box-shadow: 0 8px 24px rgba(2, 132, 199, 0.14);
+    }
+    body.theme-kid .kid-bouncy-btn {
+      border-bottom-width: 4px !important;
+      transition: transform 0.1s ease, border-bottom-width 0.1s ease;
+    }
+    body.theme-kid .kid-bouncy-btn:active {
+      transform: translateY(2px);
+      border-bottom-width: 1px !important;
+    }
+
+    /* ===== HERO EVOLUTION TIER AURAS ===== */
+    .evo-aura-1 { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.65)); }
+    .evo-aura-2 {
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.85)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.7));
+    }
+    .evo-aura-3 {
+      filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.95)) drop-shadow(0 0 24px rgba(245, 158, 11, 0.6));
+    }
+    .evo-silhouette {
+      filter: brightness(0) contrast(1.2) drop-shadow(0 0 6px rgba(129, 140, 248, 0.55));
+      opacity: 0.58;
+    }
+
+    /* ===== PET COMPANION ANIMATIONS ===== */
+    @keyframes eggWobble {
+      0%, 100% { transform: rotate(0deg) translateY(0); }
+      20% { transform: rotate(-6deg) translateY(-2px); }
+      40% { transform: rotate(6deg) translateY(-3px); }
+      60% { transform: rotate(-4deg) translateY(-1px); }
+      80% { transform: rotate(3deg) translateY(0); }
+    }
+    @keyframes petCheerBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-16px) scale(1.16); }
+      70% { transform: translateY(-4px) scale(1.04); }
+    }
+    @keyframes monsterDizzyAnim {
+      0%, 100% { transform: rotate(-5deg) translateX(-2px); filter: saturate(0.75); }
+      50% { transform: rotate(5deg) translateX(2px); filter: saturate(0.55) brightness(0.92); }
+    }
+    @keyframes critSlashAnim {
+      0% { opacity: 0; transform: scale(0.4) rotate(-25deg); }
+      30% { opacity: 1; transform: scale(1.15) rotate(0deg); }
+      100% { opacity: 0; transform: scale(1.45) rotate(12deg); }
+    }
+    @keyframes holoShimmer {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes evoBurst {
+      0% { transform: scale(0.6); opacity: 0; }
+      50% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .pet-egg-wobble { animation: eggWobble 2.6s ease-in-out infinite; }
+    .pet-cheer-jump { animation: petCheerBounce 0.55s ease-out !important; }
+    .monster-dizzy { animation: monsterDizzyAnim 1.1s ease-in-out infinite !important; }
+    .anim-crit-slash { animation: critSlashAnim 0.55s ease-out forwards; }
+    .anim-evo-pop { animation: evoBurst 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    /* ===== SRS TRADING CARDS (SILVER / GOLD / MYTHIC HOLOGRAPHIC) ===== */
+    .tc-card {
+      position: relative;
+      border-radius: 14px;
+      padding: 2px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      cursor: pointer;
+    }
+    .tc-card:hover { transform: translateY(-3px); }
+    .tc-locked {
+      background: linear-gradient(145deg, #334155, #1e293b);
+      opacity: 0.78;
+    }
+    .tc-silver {
+      background: linear-gradient(135deg, #cbd5e1 0%, #64748b 45%, #e2e8f0 100%);
+      box-shadow: 0 4px 14px rgba(148, 163, 184, 0.22);
+    }
+    .tc-gold {
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 45%, #fde047 80%, #b45309 100%);
+      box-shadow: 0 4px 18px rgba(245, 158, 11, 0.32);
+    }
+    .tc-mythic {
+      background: linear-gradient(120deg, #38bdf8, #a855f7, #ec4899, #facc15, #34d399, #38bdf8);
+      background-size: 260% 260%;
+      animation: holoShimmer 4s linear infinite;
+      box-shadow: 0 6px 22px rgba(168, 85, 247, 0.45);
+    }
+    .tc-inner {
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(30, 41, 59, 0.94) 100%);
+      height: 100%;
+    }
+    .pvp-tab-active { background-color: #e11d48 !important; color: #ffffff !important; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center p-3 sm:p-6">
@@ -167,6 +274,56 @@
       <div class="flex gap-2 pt-2 border-t border-slate-700">
         <button type="button" onclick="closeMemberEditModal()" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-semibold">ยกเลิก</button>
         <button type="button" onclick="saveMemberEdit()" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">💾 บันทึกการเปลี่ยนแปลง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Evolution & Pet Hatching Celebration Modal -->
+  <div id="evolutionModal" class="hidden fixed inset-0 bg-slate-950/90 z-[65] flex items-center justify-center p-4">
+    <div class="anim-evo-pop card-glass rounded-3xl p-6 w-full max-w-sm text-center space-y-4 border-2 border-amber-400/70 shadow-[0_0_40px_rgba(251,191,36,0.35)]">
+      <div id="evoModalBadge" class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-xs font-extrabold text-amber-300 tracking-wide">✨ EVOLUTION UNLOCKED!</div>
+      <h3 id="evoModalTitle" class="text-xl font-extrabold text-white">🎉 ฮีโร่วิวัฒนาการแล้ว!</h3>
+      <div class="relative flex items-center justify-center py-3">
+        <div class="absolute w-36 h-36 rounded-full bg-gradient-to-tr from-amber-500/25 via-cyan-400/20 to-purple-500/25 blur-xl"></div>
+        <img id="evoModalImg" src="" alt="Evolved" class="relative z-10 w-32 h-32 object-contain sprite-idle evo-aura-3">
+      </div>
+      <div class="space-y-1">
+        <div id="evoModalStageName" class="text-lg font-extrabold text-amber-300"></div>
+        <div id="evoModalSub" class="text-xs text-slate-300 leading-relaxed"></div>
+      </div>
+      <button type="button" onclick="closeEvolutionModal()" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-sm shadow-lg transition">🔥 ยอดเยี่ยม! ลุยต่อเลย</button>
+    </div>
+  </div>
+
+  <!-- SRS Trading Card Detail Modal -->
+  <div id="cardDetailModal" class="hidden fixed inset-0 bg-slate-950/88 z-[65] flex items-center justify-center p-4">
+    <div id="cardDetailOuter" class="tc-card tc-gold w-full max-w-sm shadow-2xl">
+      <div class="tc-inner p-5 space-y-3">
+        <div class="flex justify-between items-center gap-2">
+          <span id="cdRarityBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/25 text-amber-300 border border-amber-400/40">🥇 GOLD</span>
+          <button type="button" onclick="closeCardDetailModal()" class="text-slate-400 hover:text-white text-sm font-bold px-2">✕</button>
+        </div>
+        <div class="text-center space-y-1 py-1">
+          <div id="cdIcon" class="text-4xl">⚔️</div>
+          <div id="cdWord" class="text-2xl font-extrabold text-white"></div>
+          <div id="cdMeta" class="text-xs text-slate-400"></div>
+          <div id="cdStars" class="text-amber-400 text-sm tracking-widest pt-0.5"></div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3 space-y-2 text-xs">
+          <div>
+            <span class="text-slate-400">ความหมาย:</span>
+            <div id="cdMeaning" class="text-sm font-bold text-teal-300 mt-0.5"></div>
+          </div>
+          <div id="cdCollocation"></div>
+          <div class="pt-1 border-t border-slate-700/80 space-y-0.5">
+            <div id="cdExampleEn" class="text-slate-100 font-medium leading-relaxed"></div>
+            <div id="cdExampleTh" class="text-slate-400"></div>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button id="cdSpeakBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition">🔊 ฟังเสียงคำและประโยค</button>
+          <button type="button" onclick="closeCardDetailModal()" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-slate-200">ปิด</button>
+        </div>
       </div>
     </div>
   </div>
@@ -293,6 +450,58 @@
 
     <!-- VIEW 1: HOME DASHBOARD -->
     <div id="homeView" class="hidden space-y-3">
+      <!-- Incoming PvP Challenge Alert Banner -->
+      <button id="pvpIncomingBanner" type="button" onclick="openPvpArena('async')" class="hidden w-full rounded-2xl bg-gradient-to-r from-rose-700/90 via-pink-700/85 to-amber-600/85 border border-amber-300/60 p-3 flex items-center justify-between gap-2 text-left shadow-lg animate-pulse">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">⚔️</span>
+          <div>
+            <div id="pvpIncomingBannerTitle" class="font-extrabold text-sm text-white">มีคำท้าดวล PvP รอคุณอยู่!</div>
+            <div class="text-[11px] text-amber-100">แตะเพื่อเข้าสนามประลองและกดรับคำท้าทันที</div>
+          </div>
+        </div>
+        <span class="px-2.5 py-1 rounded-lg bg-white text-rose-700 font-extrabold text-xs shrink-0">รับคำท้า →</span>
+      </button>
+
+      <!-- Hero & Pet Evolution Showcase Card (Dynamic Client-Side from Level & Streak) -->
+      <div id="evolutionShowcaseCard" class="card-glass rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span id="evoThemeTag" class="text-[11px] font-extrabold text-amber-300">🛡️ HERO & PET EVOLUTION</span>
+          <span id="evoWeaponBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-cyan-200 font-semibold">⚔️ ดาบเหล็กฝึกหัด</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <!-- Hero Tier Box -->
+          <div class="rounded-xl bg-slate-900/75 border border-slate-700/80 p-2.5 flex items-center gap-2.5">
+            <div class="relative shrink-0">
+              <img id="dashHeroEvoImg" src="" alt="Hero Tier" class="w-14 h-14 object-contain sprite-idle">
+              <span id="dashHeroStageNum" class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded bg-indigo-600 text-[9px] font-extrabold text-white">S1</span>
+            </div>
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="text-[10px] text-slate-400">ร่างฮีโร่ปัจจุบัน</div>
+              <div id="dashHeroStageName" class="text-xs font-extrabold text-white leading-tight truncate">Squire</div>
+              <div id="dashHeroNextHint" class="text-[10px] text-indigo-300 leading-tight">อีก 3 เลเวลวิวัฒนาการ</div>
+            </div>
+            <div id="dashNextSilhouetteWrap" class="hidden sm:flex flex-col items-center shrink-0 pl-1 border-l border-slate-700/70">
+              <img id="dashHeroNextImg" src="" alt="Next" class="w-10 h-10 object-contain evo-silhouette">
+              <span class="text-[9px] text-slate-500">ร่างถัดไป</span>
+            </div>
+          </div>
+
+          <!-- Pet Companion Box -->
+          <div class="rounded-xl bg-slate-900/75 border border-slate-700/80 p-2.5 flex items-center gap-2.5">
+            <div class="relative shrink-0">
+              <img id="dashPetImg" src="" alt="Pet Companion" class="w-14 h-14 object-contain">
+              <span id="dashPetStageBadge" class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded bg-emerald-600 text-[9px] font-extrabold text-white">EGG</span>
+            </div>
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="text-[10px] text-slate-400">คู่หูสัตว์เลี้ยง (Streak)</div>
+              <div id="dashPetStageName" class="text-xs font-extrabold text-emerald-300 leading-tight truncate">ไข่ฟองทอง</div>
+              <div id="dashPetNextHint" class="text-[10px] text-amber-300 leading-tight">Streak 2 วันเพื่อฟักไข่!</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Family Co-op Streak Board -->
       <div id="familyBoard" class="hidden card-glass rounded-2xl p-3 space-y-2">
         <div class="flex justify-between items-center">
@@ -324,7 +533,22 @@
 
       <h2 id="adventureHeading" class="text-sm font-semibold text-slate-300 pt-1">เลือกด่านผจญภัย</h2>
 
-      <button type="button" onclick="startMode('vocab')" class="w-full card-glass hover:bg-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3 transition text-left">
+      <!-- NEW: FAMILY PVP ARENA CARD -->
+      <button type="button" onclick="openPvpArena('async')" class="kid-bouncy-btn w-full bg-gradient-to-r from-rose-950/90 via-purple-950/85 to-indigo-950/90 border border-rose-400/50 hover:border-amber-300 rounded-2xl p-3.5 flex items-center justify-between gap-3 transition text-left shadow-lg">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-2xl shrink-0">⚔️</div>
+          <div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-extrabold text-amber-300">⚔️ Family PvP Arena (ดวลพ่อ-ลูก!)</span>
+              <span id="homePvpBadge" class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-500/30 text-rose-200 border border-rose-400/45">NEW</span>
+            </div>
+            <div class="text-xs text-rose-100/80">ท้าดวลข้ามเครื่อง (Fair-Tier สูสีตามวัย) หรือดวลบนเครื่องเดียวกัน!</div>
+          </div>
+        </div>
+        <span class="text-xl text-amber-300">→</span>
+      </button>
+
+      <button type="button" onclick="startMode('vocab')" class="kid-bouncy-btn w-full card-glass hover:bg-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3 transition text-left">
         <div class="flex items-center gap-3">
           <img id="iconVocab" src="" alt="Vocab Monster" class="w-12 h-12 object-contain shrink-0 drop-shadow">
           <div>
@@ -442,19 +666,60 @@
           </div>
         </div>
 
-        <div id="battleStageBg" class="relative flex justify-between items-end px-4 sm:px-8 py-3 rounded-xl border border-slate-700/80 overflow-hidden bg-gradient-to-b from-indigo-950/80 via-slate-900 to-slate-950 min-h-[126px]">
-          <div class="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/50 to-transparent pointer-events-none"></div>
-          <div class="relative z-10 flex flex-col items-center">
-            <img id="heroSprite" src="" alt="Hero" class="w-24 h-24 sm:w-28 sm:h-28 object-contain sprite-idle drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)]">
-            <div class="w-16 h-2.5 bg-black/45 rounded-full blur-[2px] -mt-1"></div>
+        <!-- PvP Live Score / Target Tracker (Visible only in Async PvP Duel) -->
+        <div id="pvpLiveHudBar" class="hidden rounded-xl bg-rose-950/60 border border-rose-500/40 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-amber-300">⚔️ DUEL SCORE: <span id="pvpLiveScoreVal" class="text-white text-sm">0</span></span>
+            <span id="pvpLiveTimerVal" class="font-mono text-cyan-300">0.0s</span>
           </div>
+          <div id="pvpTargetScoreText" class="text-[11px] font-bold text-rose-200"></div>
+        </div>
+
+        <div id="battleStageBg" class="relative flex justify-between items-end px-3 sm:px-7 py-3 rounded-xl border border-slate-700/80 overflow-hidden bg-gradient-to-b from-indigo-950/80 via-slate-900 to-slate-950 min-h-[146px]">
+          <!-- Dynamic Layered Scenic Arena Backdrop -->
+          <div id="battleArenaBackdrop" class="absolute inset-0 pointer-events-none opacity-85"></div>
+          <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/60 to-transparent pointer-events-none"></div>
+
+          <!-- Left Side: Companion Pet + Evolved Hero -->
+          <div class="relative z-10 flex items-end gap-0.5 sm:gap-1">
+            <div class="relative flex flex-col items-center -mr-2 mb-1">
+              <div id="petCheerBubble" class="hidden absolute -top-6 whitespace-nowrap px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold shadow">🔥 ลุยเลย!</div>
+              <img id="battlePetSprite" src="" alt="Pet" class="w-11 h-11 sm:w-14 sm:h-14 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.65)]">
+            </div>
+            <div class="flex flex-col items-center">
+              <img id="heroSprite" src="" alt="Hero" class="w-24 h-24 sm:w-28 sm:h-28 object-contain sprite-idle evo-aura-1">
+              <div class="w-16 h-2.5 bg-black/50 rounded-full blur-[2px] -mt-1"></div>
+            </div>
+          </div>
+
+          <!-- Center VS + Damage Popup -->
           <div class="relative z-20 flex flex-col items-center justify-center self-center">
-            <span id="stageVsText" class="text-xs font-extrabold tracking-widest text-slate-500/70 select-none">VS</span>
-            <div id="damagePopup" class="absolute whitespace-nowrap font-extrabold text-2xl sm:text-3xl drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] opacity-0 pointer-events-none"></div>
+            <span id="stageVsText" class="text-xs font-extrabold tracking-widest text-slate-300/60 select-none drop-shadow">VS</span>
+            <div id="damagePopup" class="absolute whitespace-nowrap font-extrabold text-2xl sm:text-3xl drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] opacity-0 pointer-events-none"></div>
           </div>
-          <div class="relative z-10 flex flex-col items-center">
-            <img id="monsterSprite" src="" alt="Monster" class="w-24 h-24 sm:w-28 sm:h-28 object-contain sprite-idle drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)]">
-            <div class="w-16 h-2.5 bg-black/45 rounded-full blur-[2px] -mt-1"></div>
+
+          <!-- Right Side: Monster / Opponent Hero + Opponent Pet + Low-HP Dizzy Badge + Crit Slash VFX -->
+          <div class="relative z-10 flex items-end gap-0.5 sm:gap-1">
+            <div class="relative flex flex-col items-center">
+              <div id="monsterDizzyBadge" class="hidden absolute -top-4 px-1.5 py-0.5 rounded-full bg-rose-950/85 border border-rose-400/50 text-xs shadow animate-bounce">💦😵</div>
+              <div id="critSlashOverlay" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none z-30">
+                <svg viewBox="0 0 120 120" class="w-28 h-28 drop-shadow-[0_0_12px_rgba(250,204,21,0.95)]">
+                  <path d="M15 95 L55 50 L45 45 L105 15 L68 62 L78 67 Z" fill="url(#slashGrad)"/>
+                  <defs>
+                    <linearGradient id="slashGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#38bdf8"/>
+                      <stop offset="50%" stop-color="#fef08a"/>
+                      <stop offset="100%" stop-color="#ffffff"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+              <img id="monsterSprite" src="" alt="Monster" class="w-24 h-24 sm:w-28 sm:h-28 object-contain sprite-idle drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)]">
+              <div class="w-16 h-2.5 bg-black/50 rounded-full blur-[2px] -mt-1"></div>
+            </div>
+            <div id="oppPetWrap" class="hidden relative flex-col items-center -ml-2 mb-1">
+              <img id="oppPetSprite" src="" alt="Opponent Pet" class="w-11 h-11 sm:w-14 sm:h-14 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.65)]">
+            </div>
           </div>
         </div>
 
@@ -678,18 +943,33 @@
       </div>
     </div>
 
-    <!-- VIEW 5: VOCAB BOOK -->
+    <!-- VIEW 5: SRS TRADING CARD ALBUM & VOCAB BOOK -->
     <div id="vocabBookView" class="hidden space-y-3">
       <div class="card-glass rounded-2xl p-4 space-y-3">
-        <div class="flex justify-between items-center">
-          <h2 class="font-bold text-teal-300 text-lg">📚 สมุดคลังคำศัพท์</h2>
-          <button type="button" onclick="showView('homeView')" class="text-xs text-slate-400 hover:text-white">← กลับหน้าหลัก</button>
+        <div class="flex justify-between items-center gap-2">
+          <div>
+            <h2 class="font-bold text-teal-300 text-lg leading-tight">🃏 อัลบั้มการ์ดคำศัพท์ (SRS Album)</h2>
+            <p class="text-[11px] text-slate-400">ฝึกจนแม่นเพื่ออัปเกรดการ์ด เงิน → ทอง → โฮโลแกรม Mythic!</p>
+          </div>
+          <button type="button" onclick="showView('homeView')" class="text-xs text-slate-400 hover:text-white shrink-0">← กลับหน้าหลัก</button>
         </div>
+
+        <!-- Collection Tier Summary Bar -->
+        <div class="grid grid-cols-4 gap-1.5 text-center text-[10px]">
+          <div class="rounded-lg bg-slate-900/80 border border-slate-700 p-1.5"><div class="text-slate-400">⬜ ใหม่</div><div id="tcCountNew" class="font-extrabold text-slate-200 text-xs">0</div></div>
+          <div class="rounded-lg bg-slate-800/80 border border-slate-400/50 p-1.5"><div class="text-slate-300">🥈 เงิน</div><div id="tcCountSilver" class="font-extrabold text-slate-100 text-xs">0</div></div>
+          <div class="rounded-lg bg-amber-950/60 border border-amber-400/50 p-1.5"><div class="text-amber-300">🥇 ทอง</div><div id="tcCountGold" class="font-extrabold text-amber-200 text-xs">0</div></div>
+          <div class="rounded-lg bg-purple-950/60 border border-fuchsia-400/50 p-1.5"><div class="text-fuchsia-300">🌈 Mythic</div><div id="tcCountMythic" class="font-extrabold text-cyan-200 text-xs">0</div></div>
+        </div>
+
         <div class="flex gap-2">
           <input id="vocabSearchInput" oninput="renderVocabBookList()" type="text" placeholder="ค้นหาคำศัพท์, ความหมายไทย หรือหมวด..." class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-600 text-sm text-white focus:outline-none focus:border-teal-400">
           <select id="vocabLevelSelect" onchange="renderVocabBookList()" class="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-600 text-xs text-white">
             <option value="ALL">ทุกระดับ</option>
             <option value="KIDS">🌟 หมวดเด็ก (Kids)</option>
+            <option value="MYTHIC">🌈 การ์ด Mythic (Box 5)</option>
+            <option value="GOLD">🥇 การ์ดทอง (Box 3-4)</option>
+            <option value="SILVER">🥈 การ์ดเงิน (Box 1-2)</option>
             <option value="A1">A1</option>
             <option value="A2">A2</option>
             <option value="B1">B1</option>
@@ -698,8 +978,16 @@
             <option value="WEAK">ยังไม่แม่น (Box 1)</option>
           </select>
         </div>
-        <div id="vocabBookCount" class="text-xs text-slate-400">กำลังโหลด...</div>
-        <div id="vocabBookList" class="space-y-2.5 max-h-[60vh] overflow-y-auto pr-1"></div>
+
+        <div class="flex justify-between items-center gap-2">
+          <div id="vocabBookCount" class="text-xs text-slate-400">กำลังโหลด...</div>
+          <div class="flex gap-1 bg-slate-900 p-0.5 rounded-lg border border-slate-700 text-[11px]">
+            <button id="btnVocabViewCards" type="button" onclick="setVocabDisplayMode('cards')" class="px-2.5 py-1 rounded-md bg-teal-600 text-white font-bold">🃏 การ์ด</button>
+            <button id="btnVocabViewList" type="button" onclick="setVocabDisplayMode('list')" class="px-2.5 py-1 rounded-md text-slate-300 hover:text-white font-bold">📋 รายการ</button>
+          </div>
+        </div>
+
+        <div id="vocabBookList" class="max-h-[58vh] overflow-y-auto pr-1"></div>
       </div>
     </div>
 
@@ -941,6 +1229,215 @@
             <button type="button" onclick="loadAdminLogs()" class="text-xs text-cyan-300 hover:underline">🔄 โหลดใหม่</button>
           </div>
           <div id="adminLogsList" class="space-y-1.5 max-h-[55vh] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 10: FAMILY PVP ARENA (ASYNC FAIR-TIER DUEL + LOCAL COUCH PVP) -->
+    <div id="pvpView" class="hidden space-y-3">
+      <!-- 10A: PvP Lobby -->
+      <div id="pvpLobbyPanel" class="card-glass rounded-2xl p-4 space-y-4">
+        <div class="flex justify-between items-center">
+          <div>
+            <h2 class="font-extrabold text-amber-300 text-lg leading-tight">⚔️ Family PvP Arena</h2>
+            <p class="text-xs text-slate-400">ประลองคำศัพท์และไวยากรณ์แบบ Fair-Tier สูสีทั้งคุณพ่อและน้อง</p>
+          </div>
+          <button type="button" onclick="loadDashboard()" class="text-xs text-slate-400 hover:text-white">← กลับหน้าหลัก</button>
+        </div>
+
+        <!-- My PvP Stats Bar -->
+        <div class="grid grid-cols-4 gap-2 text-center">
+          <div class="rounded-xl bg-emerald-950/60 border border-emerald-500/35 p-2"><div class="text-[10px] text-emerald-300">🏆 ชนะ</div><div id="pvpStatWins" class="text-lg font-extrabold text-white">0</div></div>
+          <div class="rounded-xl bg-amber-950/60 border border-amber-500/35 p-2"><div class="text-[10px] text-amber-300">🤝 เสมอ</div><div id="pvpStatDraws" class="text-lg font-extrabold text-white">0</div></div>
+          <div class="rounded-xl bg-slate-800/80 border border-slate-700 p-2"><div class="text-[10px] text-slate-400">🛡️ แพ้</div><div id="pvpStatLosses" class="text-lg font-extrabold text-slate-200">0</div></div>
+          <div class="rounded-xl bg-rose-950/60 border border-rose-500/35 p-2"><div class="text-[10px] text-rose-300">🔥 Win Streak</div><div id="pvpStatStreak" class="text-lg font-extrabold text-amber-300">0</div></div>
+        </div>
+
+        <!-- PvP Mode Tabs -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-slate-700">
+          <button id="pvpTabAsync" type="button" onclick="switchPvpTab('async')" class="pvp-tab-active py-2 rounded-lg text-xs font-bold transition">⚔️ ท้าดวลข้ามเครื่อง</button>
+          <button id="pvpTabCouch" type="button" onclick="switchPvpTab('couch')" class="py-2 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800 transition">🤝 ดวล 2 คน (1 เครื่อง)</button>
+        </div>
+
+        <!-- TAB A: ASYNC FAIR-TIER DUEL -->
+        <div id="pvpAsyncSection" class="space-y-4">
+          <!-- Incoming Challenges -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-extrabold text-rose-300">🔥 คำท้าดวลที่รอคุณรับ (Incoming)</span>
+              <button type="button" onclick="loadPvpLobby()" class="text-[11px] text-cyan-300 hover:underline">🔄 รีเฟรช</button>
+            </div>
+            <div id="pvpIncomingList" class="space-y-2"></div>
+          </div>
+
+          <!-- Create New Challenge -->
+          <div class="rounded-2xl bg-slate-900/80 border border-indigo-500/35 p-3.5 space-y-3 text-xs">
+            <div class="font-extrabold text-indigo-300">🚀 ส่งคำท้าดวลใหม่ (5 ข้อ จับเวลา + คอมโบ)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">1. เลือกคู่ต่อสู้</label>
+                <select id="pvpOpponentSelect" class="w-full px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white font-semibold"></select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">2. โหมดประลอง</label>
+                <select id="pvpModeSelect" class="w-full px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white font-semibold">
+                  <option value="vocab">⚔️ Vocab Duel (คำศัพท์)</option>
+                  <option value="grammar">🧩 Grammar Duel (ไวยากรณ์)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">3. ระดับ Fair-Tier ของคุณ</label>
+                <select id="pvpMyTierSelect" class="w-full px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white font-semibold"></select>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-400 leading-relaxed">
+              💡 <b>Fair-Tier Rule:</b> คุณพ่อสู้ด้วยข้อสอบระดับผู้ใหญ่ (B1–C1/ALL) น้องสู้ด้วยข้อสอบวัยเด็ก (KIDS/A1–A2) วัดแพ้ชนะจาก <b>คะแนนความแม่นยำ + คอมโบ + ความไว</b> และได้รางวัลทั้งผู้ชนะและผู้แพ้!
+            </div>
+            <button type="button" onclick="startAsyncPvpChallenge()" class="kid-bouncy-btn w-full py-3 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 font-extrabold text-white text-sm shadow-lg transition">⚔️ เริ่มดวล 5 ข้อ แล้วส่งคำท้า!</button>
+          </div>
+
+          <!-- Outgoing Pending Challenges -->
+          <div id="pvpOutgoingWrap" class="hidden space-y-2">
+            <div class="text-xs font-bold text-amber-300">⏳ คำท้าที่คุณส่งไว้ (รออีกฝ่ายรับคำท้า)</div>
+            <div id="pvpOutgoingList" class="space-y-2"></div>
+          </div>
+
+          <!-- Match History -->
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-slate-300">📜 ประวัติการดวลล่าสุดในครอบครัว</div>
+            <div id="pvpHistoryList" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- TAB B: LOCAL COUCH PVP (2 PLAYERS ON 1 DEVICE) -->
+        <div id="pvpCouchSection" class="hidden space-y-3 text-xs">
+          <div class="rounded-2xl bg-gradient-to-br from-indigo-950/80 to-sky-950/75 border border-cyan-400/40 p-4 space-y-3">
+            <div class="font-extrabold text-cyan-300 text-sm">🤝 ดวลพ่อ-ลูกบนเครื่องเดียวกัน (Turn-Based 10 ตา)</div>
+            <p class="text-slate-300 leading-relaxed">นั่งข้างกันบนแท็บเล็ตหรือคอม ผลัดกันตอบทีละคน! ตอบถูกโจมตีใส่ฮีโร่อีกฝ่ายทันที แยกความยากให้สูสีตามวัย</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="rounded-xl bg-slate-900/80 border border-indigo-400/40 p-3 space-y-2">
+                <div class="font-bold text-indigo-300">🛡️ ผู้เล่นที่ 1 (P1)</div>
+                <div id="couchP1Label" class="font-extrabold text-white text-sm"></div>
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-1">ระดับข้อสอบของ P1</label>
+                  <select id="couchP1Tier" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-white"></select>
+                </div>
+              </div>
+
+              <div class="rounded-xl bg-slate-900/80 border border-sky-400/40 p-3 space-y-2">
+                <div class="font-bold text-sky-300">🌟 ผู้เล่นที่ 2 (P2)</div>
+                <select id="couchP2Select" onchange="onCouchP2Changed()" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-white font-bold"></select>
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-1">ระดับข้อสอบของ P2</label>
+                  <select id="couchP2Tier" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-white"></select>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">โหมดคำถาม</label>
+                <select id="couchModeSelect" class="w-full px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white font-semibold">
+                  <option value="vocab">⚔️ Vocab Duel</option>
+                  <option value="grammar">🧩 Grammar Duel</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">จำนวนข้อต่อคน</label>
+                <select id="couchRoundsSelect" class="w-full px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white font-semibold">
+                  <option value="3">3 ข้อ / คน (ไวๆ 6 ตา)</option>
+                  <option value="5" selected>5 ข้อ / คน (มาตรฐาน 10 ตา)</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="button" onclick="startCouchPvpGame()" class="kid-bouncy-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 font-extrabold text-white text-sm shadow-lg transition">🎮 เริ่มดวล 2 คนทันที!</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 10B: Active Couch PvP Arena -->
+      <div id="couchArenaPanel" class="hidden space-y-3">
+        <div class="card-glass rounded-2xl p-3.5 space-y-3">
+          <div class="flex justify-between items-center text-xs">
+            <button type="button" onclick="abortCouchPvp()" class="text-slate-400 hover:text-white">✕ ยกเลิกแมตช์</button>
+            <span id="couchTurnCounter" class="font-extrabold text-amber-300">รอบที่ 1 / 5</span>
+            <span id="couchTurnBanner" class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white font-extrabold">ตาของ P1</span>
+          </div>
+
+          <div id="couchStageBg" class="relative flex justify-between items-end px-4 sm:px-8 py-3 rounded-xl border border-amber-500/40 overflow-hidden bg-gradient-to-b from-indigo-950 via-purple-950/80 to-slate-950 min-h-[142px]">
+            <div id="couchArenaBackdrop" class="absolute inset-0 pointer-events-none opacity-85"></div>
+            <div class="relative z-10 flex items-end">
+              <img id="couchP1Pet" src="" alt="P1 Pet" class="w-10 h-10 object-contain -mr-2 mb-1">
+              <img id="couchP1Sprite" src="" alt="P1" class="w-24 h-24 object-contain sprite-idle">
+            </div>
+            <div class="relative z-20 flex flex-col items-center self-center">
+              <span class="text-xs font-extrabold text-amber-300/80">VS</span>
+              <div id="couchDmgPopup" class="absolute whitespace-nowrap font-extrabold text-2xl opacity-0 pointer-events-none"></div>
+            </div>
+            <div class="relative z-10 flex items-end">
+              <img id="couchP2Sprite" src="" alt="P2" class="w-24 h-24 object-contain sprite-idle">
+              <img id="couchP2Pet" src="" alt="P2 Pet" class="w-10 h-10 object-contain -ml-2 mb-1">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <div class="flex justify-between mb-1"><span id="couchP1HpName" class="font-bold text-indigo-300 truncate">P1</span><span id="couchP1ScoreHp" class="font-bold text-white">100 HP</span></div>
+              <div class="w-full bg-slate-700 h-2.5 rounded-full overflow-hidden"><div id="couchP1HpBar" class="bg-indigo-500 h-full transition-all duration-300" style="width:100%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span id="couchP2HpName" class="font-bold text-sky-300 truncate">P2</span><span id="couchP2ScoreHp" class="font-bold text-white">100 HP</span></div>
+              <div class="w-full bg-slate-700 h-2.5 rounded-full overflow-hidden"><div id="couchP2HpBar" class="bg-sky-500 h-full transition-all duration-300" style="width:100%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="couchQuestionCard" class="card-glass rounded-2xl p-5 space-y-4 border-2 border-indigo-500/50">
+          <div class="flex justify-between items-center gap-2">
+            <span id="couchActivePlayerPill" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-extrabold">⚔️ ถึงตา P1!</span>
+            <button id="couchSpeakBtn" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600">🔊 ฟังเสียง</button>
+          </div>
+          <div id="couchPrompt" class="text-lg font-bold text-white leading-relaxed"></div>
+          <div id="couchSub" class="text-xs text-slate-300"></div>
+          <div id="couchChoices" class="space-y-2.5"></div>
+          <div id="couchFeedback" class="hidden rounded-xl p-3 text-sm space-y-2">
+            <div id="couchFeedbackText" class="font-bold"></div>
+            <button type="button" onclick="nextCouchTurn()" class="w-full py-2.5 rounded-xl bg-white text-slate-900 font-extrabold hover:bg-slate-200 transition">ส่งไม้ต่อให้ผู้เล่นถัดไป →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 10C: PvP Match Result Panel -->
+      <div id="pvpResultPanel" class="hidden card-glass rounded-2xl p-6 text-center space-y-4">
+        <div id="pvpResBadge" class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-xs font-extrabold text-amber-300">⚔️ FAMILY PVP RESULT</div>
+        <h2 id="pvpResHeadline" class="text-2xl font-extrabold text-white">🏆 ชัยชนะเป็นของคุณ!</h2>
+        <p id="pvpResSubtext" class="text-xs text-slate-300"></p>
+
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <div id="pvpResLeftCard" class="rounded-2xl bg-slate-800/90 border border-slate-700 p-3 space-y-1.5">
+            <img id="pvpResLeftImg" src="" alt="Player 1" class="w-16 h-16 mx-auto object-contain sprite-idle">
+            <div id="pvpResLeftName" class="font-bold text-sm text-white truncate"></div>
+            <div id="pvpResLeftScore" class="text-2xl font-extrabold text-amber-300">0</div>
+            <div id="pvpResLeftMeta" class="text-[11px] text-slate-400"></div>
+          </div>
+          <div id="pvpResRightCard" class="rounded-2xl bg-slate-800/90 border border-slate-700 p-3 space-y-1.5">
+            <img id="pvpResRightImg" src="" alt="Player 2" class="w-16 h-16 mx-auto object-contain sprite-idle">
+            <div id="pvpResRightName" class="font-bold text-sm text-white truncate"></div>
+            <div id="pvpResRightScore" class="text-2xl font-extrabold text-cyan-300">0</div>
+            <div id="pvpResRightMeta" class="text-[11px] text-slate-400"></div>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-indigo-950/70 border border-indigo-400/40 p-3 flex justify-center gap-6 text-sm font-bold">
+          <span id="pvpResXp" class="text-indigo-300">+0 XP</span>
+          <span id="pvpResGold" class="text-amber-300">+0 💰</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="openPvpArena('async')" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-500 font-bold text-sm text-white transition">⚔️ กลับสนาม PvP</button>
+          <button type="button" onclick="loadDashboard()" class="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-sm text-white transition">กลับหน้าหลัก</button>
         </div>
       </div>
     </div>
@@ -1592,7 +2089,10 @@
 
     // ==================== THEME & PROFILE RENDERING ====================
     function applyModeThemeAndSprites() {
-      const heroImg = isKidMode ? SPRITES.kidHero : SPRITES.adultHero;
+      document.body.classList.toggle('theme-kid', isKidMode);
+      document.body.classList.toggle('theme-adult', !isKidMode);
+      const evoHero = getHeroEvolutionTier(isKidMode, playerProfile.level || 1);
+      const heroImg = evoHero.sprite;
       document.getElementById('loadingHeroImg').src = heroImg;
       document.getElementById('headerHeroAvatar').src = heroImg;
       document.getElementById('heroSprite').src = heroImg;
@@ -1722,10 +2222,27 @@
         }
       }
 
+      updateHeroAndPetVisuals(p);
+
       if (stats) {
         document.getElementById('dueCount').textContent = stats.dueCount;
         document.getElementById('bossCount').textContent = stats.bossCount;
         document.getElementById('masteredText').textContent = 'จำแม่นแล้ว: ' + stats.masteredCount + ' ข้อ';
+
+        const pendingPvp = Number(stats.pvpPendingCount) || 0;
+        const pvpBanner = document.getElementById('pvpIncomingBanner');
+        const pvpBadge = document.getElementById('homePvpBadge');
+        if (pvpBanner) {
+          pvpBanner.classList.toggle('hidden', pendingPvp <= 0);
+          if (pendingPvp > 0) {
+            document.getElementById('pvpIncomingBannerTitle').textContent = '⚔️ มี ' + pendingPvp + ' คำท้าดวล PvP รอคุณอยู่!';
+          }
+        }
+        if (pvpBadge) {
+          pvpBadge.textContent = pendingPvp > 0
+            ? ('🔥 ' + pendingPvp + ' คำท้า!')
+            : ((Number(stats.pvpWins) || 0) > 0 ? ('🏆 ' + stats.pvpWins + ' Win') : 'NEW');
+        }
       }
 
       if (Array.isArray(familyList) && familyList.length > 0) {
@@ -1742,7 +2259,7 @@
             '<div class="min-w-0 flex-1">' +
               '<div class="text-xs font-bold text-white truncate">' + escapeHtml(fp.playerName) + ' <span class="text-slate-400 font-normal">Lv.' + fp.level + '</span></div>' +
               '<div class="flex items-center justify-between text-[11px]">' +
-                '<span class="text-orange-400 font-semibold">🔥 ' + fp.streak + ' วัน</span>' +
+                '<span class="text-orange-400 font-semibold">🔥 ' + fp.streak + ' วัน' + (fp.pvpWins ? ' • 🏆' + fp.pvpWins : '') + '</span>' +
                 '<span>' + (fp.playedToday ? '✅ ผ่านแล้ว' : '⏳ รอลุย') + '</span>' +
               '</div>' +
             '</div>';
@@ -2191,7 +2708,7 @@
     }
 
     function playSfx(type) {
-      if (!sfxEnabled) return;
+      if (!sfxEnabled || activeVoiceRecorder) return;
       try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (!AudioContextClass) return;
@@ -2254,10 +2771,11 @@
 
     function showView(viewId) {
       stopActiveVoiceRecorder(true);
+      if (viewId !== 'battleView') stopPvpLiveTimer();
       if (viewId !== 'audioLoopView') stopAudioLoop();
       if (viewId !== 'blitzView') stopBlitzTimer();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      ['loginView', 'homeView', 'battleView', 'roleplayView', 'writingView', 'vocabBookView', 'audioLoopView', 'blitzView', 'adminView', 'resultView'].forEach(id => {
+      ['loginView', 'homeView', 'battleView', 'roleplayView', 'writingView', 'vocabBookView', 'audioLoopView', 'blitzView', 'adminView', 'pvpView', 'resultView'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById(viewId).classList.remove('hidden');
@@ -2875,9 +3393,14 @@
         document.getElementById('monsterName').textContent = monsterLabels[mode] || '👾 Word Monster';
         document.getElementById('monsterSprite').src = (mode === 'vocab' && isKidMode) ? SPRITES.kidSlime : (SPRITES[mode] || SPRITES.vocab);
 
-        const themeKey = (mode === 'vocab' && isKidMode) ? 'kidVocab' : mode;
-        document.getElementById('battleStageBg').className = 'relative flex justify-between items-end px-4 sm:px-8 py-3 rounded-xl border border-slate-700/80 overflow-hidden min-h-[126px] bg-gradient-to-b ' + (STAGE_THEMES[themeKey] || STAGE_THEMES.vocab);
+        activePvpContext = null;
+        document.getElementById('pvpLiveHudBar').classList.add('hidden');
+        document.getElementById('oppPetWrap').classList.add('hidden');
+        document.getElementById('oppPetWrap').classList.remove('flex');
+        document.getElementById('monsterSprite').classList.remove('monster-dizzy', 'evo-aura-1', 'evo-aura-2', 'evo-aura-3');
+        document.getElementById('monsterDizzyBadge').classList.add('hidden');
 
+        applyBattleStageVisuals(mode, isKidMode, null);
         updateCombatBars();
         showView('battleView');
         renderQuestion();
@@ -2901,6 +3424,9 @@
       document.getElementById('btnItemPotion').disabled = (liveGold < 30 || playerHp >= playerMaxHp || playerHp <= 0);
       document.getElementById('btnItemFifty').disabled = (liveGold < 20 || fiftyUsedThisQ || questionAnswered || !isChoiceFormat);
       document.getElementById('btnItemXp2').disabled = (liveGold < 50 || xpMultiplier > 1);
+      const isLowHp = monsterMaxHp > 0 && monsterHp > 0 && (monsterHp / monsterMaxHp) <= 0.32 && !activePvpContext;
+      document.getElementById('monsterSprite').classList.toggle('monster-dizzy', isLowHp);
+      document.getElementById('monsterDizzyBadge').classList.toggle('hidden', !isLowHp);
     }
 
     function triggerStageAnimation(type, popupText, colorClass) {
@@ -3681,7 +4207,7 @@
 
     // ==================== AUDIO & QUESTION RENDERING ====================
     function speakText(text, rate) {
-      if (!('speechSynthesis' in window) || !text) return;
+      if (!('speechSynthesis' in window) || !text || activeVoiceRecorder) return;
       window.speechSynthesis.cancel();
       const targetLang = ACCENTS[accentIdx].lang;
       const utter = new SpeechSynthesisUtterance(text);
@@ -3715,6 +4241,9 @@
     function renderQuestion() {
       fiftyUsedThisQ = false;
       questionAnswered = false;
+      if (activePvpContext) {
+        activePvpContext.qStartMs = Date.now();
+      }
       const item = currentPack[currentIndex];
       const defaultRate = isKidMode ? 0.88 : 1.0;
 
@@ -4208,8 +4737,19 @@
         goldEarned += 10;
         liveGold += 10;
 
+        if (activePvpContext) {
+          const qElapsedSec = Math.max(0.5, (Date.now() - activePvpContext.qStartMs) / 1000);
+          const speedBonus = Math.max(0, Math.round((15 - Math.min(15, qElapsedSec)) * 3));
+          const comboBonus = (combo - 1) * 15;
+          const earnedDuelPts = 100 + comboBonus + speedBonus;
+          activePvpContext.score += earnedDuelPts;
+          activePvpContext.correct += 1;
+          updatePvpLiveHud();
+        }
         playSfx(isCrit ? 'crit' : 'attack');
         triggerStageAnimation('heroAttack', isCrit ? ('⚡ -' + dmg + ' CRIT!') : ('-' + dmg), isCrit ? 'text-amber-300' : 'text-cyan-300');
+        triggerPetCheer(isCrit);
+        if (isCrit) triggerCritSlashVfx();
         fbBox.classList.add('bg-emerald-950/80', 'border', 'border-emerald-500/40');
         fbTitle.textContent = isKidMode
           ? (isCrit ? '🌟 สุดยอดคอมโบ! โจมตีแรง ' + dmg + '!' : '🎉 เก่งมาก! โจมตี ' + dmg + ' หน่วย!')
@@ -4264,6 +4804,13 @@
     }
 
     async function finishSession() {
+      if (activePvpContext) {
+        await finishAsyncPvpBattle();
+        return;
+      }
+
+      const prevLv = Number(playerProfile.level) || 1;
+      const prevStreak = Number(playerProfile.streak) || 0;
       const correctCount = sessionResults.filter(r => r.isCorrect).length;
       const accuracy = Math.round((correctCount / Math.max(1, sessionResults.length)) * 100);
       const victory = playerHp > 0 && accuracy >= 50;
@@ -4294,6 +4841,7 @@
         document.getElementById('resGold').textContent = (netGoldDelta >= 0 ? '+' : '') + netGoldDelta;
         showView('resultView');
         showToast('บันทึกผลคะแนนและ SRS ลง Google Sheets สำเร็จ', 'success');
+        checkAndCelebrateEvolution(prevLv, prevStreak, d.profile);
       } catch (err) {
         showToast('บันทึกผลไม่สำเร็จ: ' + err.message, 'error');
       } finally {
@@ -4302,62 +4850,180 @@
     }
 
     function exitBattle() {
-      if (confirm('ออกจากการต่อสู้ตอนนี้? (คะแนนในรอบนี้จะยังไม่ถูกบันทึก)')) showView('homeView');
+      if (confirm('ออกจากการต่อสู้ตอนนี้? (คะแนนในรอบนี้จะยังไม่ถูกบันทึก)')) {
+        stopPvpLiveTimer();
+        const wasPvp = Boolean(activePvpContext);
+        activePvpContext = null;
+        if (wasPvp) openPvpArena('async');
+        else showView('homeView');
+      }
     }
 
-    // ==================== VOCAB BOOK ====================
+    // ==================== SRS TRADING CARD ALBUM & VOCAB BOOK ====================
+    let vocabDisplayMode = 'cards';
+
+    function setVocabDisplayMode(mode) {
+      vocabDisplayMode = mode === 'list' ? 'list' : 'cards';
+      const btnCards = document.getElementById('btnVocabViewCards');
+      const btnList = document.getElementById('btnVocabViewList');
+      btnCards.className = vocabDisplayMode === 'cards'
+        ? 'px-2.5 py-1 rounded-md bg-teal-600 text-white font-bold'
+        : 'px-2.5 py-1 rounded-md text-slate-300 hover:text-white font-bold';
+      btnList.className = vocabDisplayMode === 'list'
+        ? 'px-2.5 py-1 rounded-md bg-teal-600 text-white font-bold'
+        : 'px-2.5 py-1 rounded-md text-slate-300 hover:text-white font-bold';
+      renderVocabBookList();
+    }
+
+    function getCardRarityInfo(box) {
+      const b = Number(box) || 0;
+      if (b >= 5) return { key: 'mythic', cls: 'tc-mythic', badge: '🌈 MYTHIC', badgeCls: 'bg-fuchsia-600/30 text-fuchsia-200 border-fuchsia-400/50', stars: '★★★★★' };
+      if (b >= 3) return { key: 'gold', cls: 'tc-gold', badge: '🥇 GOLD', badgeCls: 'bg-amber-500/25 text-amber-200 border-amber-400/50', stars: b === 4 ? '★★★★☆' : '★★★☆☆' };
+      if (b >= 1) return { key: 'silver', cls: 'tc-silver', badge: '🥈 SILVER', badgeCls: 'bg-slate-600/40 text-slate-200 border-slate-400/50', stars: b === 2 ? '★★☆☆☆' : '★☆☆☆☆' };
+      return { key: 'new', cls: 'tc-locked', badge: '⬜ NEW', badgeCls: 'bg-slate-800 text-slate-400 border-slate-700', stars: '☆☆☆☆☆' };
+    }
+
+    function getTopicEmoji(topic, word) {
+      const t = (String(topic || '') + ' ' + String(word || '')).toLowerCase();
+      if (/dino|rex|fossil|dragon|monster/.test(t)) return '🦖';
+      if (/space|rocket|planet|star|moon|galaxy/.test(t)) return '🚀';
+      if (/robot|tech|cyber|sensor|app|data/.test(t)) return '🤖';
+      if (/magic|wizard|sword|shield|knight|castle|treasure/.test(t)) return '⚔️';
+      if (/work|career|business|contract|negotiate|meeting|schedule/.test(t)) return '💼';
+      if (/travel|hotel|airport|flight|trip/.test(t)) return '✈️';
+      if (/food|coffee|eat|drink|kitchen|fruit/.test(t)) return '☕';
+      if (/comm|speak|talk|email|confirm|message/.test(t)) return '💬';
+      if (/kids|animal|dog|cat|pet|play|school|sport/.test(t)) return '🌟';
+      return '📖';
+    }
+
     function openVocabBook() {
       showView('vocabBookView');
       document.getElementById('vocabLevelSelect').value = isKidMode ? 'KIDS' : 'ALL';
       ensureVocabCacheLoaded(() => renderVocabBookList());
     }
 
+    function openCardDetailModal(v) {
+      const r = getCardRarityInfo(v.box);
+      const outer = document.getElementById('cardDetailOuter');
+      outer.className = 'tc-card ' + r.cls + ' w-full max-w-sm shadow-2xl';
+      const badge = document.getElementById('cdRarityBadge');
+      badge.textContent = r.badge + ' • ' + (v.cefr || 'A1') + (v.box > 0 ? (' • Box ' + v.box) : '');
+      badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ' + r.badgeCls;
+      document.getElementById('cdIcon').textContent = getTopicEmoji(v.topic, v.word);
+      document.getElementById('cdWord').textContent = v.word || '';
+      document.getElementById('cdMeta').textContent = [v.pos ? '(' + v.pos + ')' : '', v.ipa || '', v.topic || ''].filter(Boolean).join(' • ');
+      document.getElementById('cdStars').textContent = r.stars;
+      document.getElementById('cdMeaning').textContent = v.meaning || '';
+      document.getElementById('cdCollocation').innerHTML = renderCollocationChips(v.collocation);
+      document.getElementById('cdExampleEn').textContent = v.exampleEn ? ('💬 ' + v.exampleEn) : '';
+      document.getElementById('cdExampleTh').textContent = v.exampleTh || '';
+      document.getElementById('cdSpeakBtn').onclick = () => speakText(v.word + '. ' + (v.exampleEn || ''), isKidMode ? 0.88 : 0.95);
+      document.getElementById('cardDetailModal').classList.remove('hidden');
+      speakText(v.word, isKidMode ? 0.88 : 0.95);
+    }
+
+    function closeCardDetailModal() {
+      document.getElementById('cardDetailModal').classList.add('hidden');
+    }
+
     function renderVocabBookList() {
       if (!vocabBookCache) return;
+
+      // อัปเดตตัวเลขสรุปคอลเลกชันทั้งอัลบั้ม
+      let cntNew = 0, cntSilver = 0, cntGold = 0, cntMythic = 0;
+      vocabBookCache.forEach(v => {
+        const b = Number(v.box) || 0;
+        if (b >= 5) cntMythic++;
+        else if (b >= 3) cntGold++;
+        else if (b >= 1) cntSilver++;
+        else cntNew++;
+      });
+      document.getElementById('tcCountNew').textContent = cntNew;
+      document.getElementById('tcCountSilver').textContent = cntSilver;
+      document.getElementById('tcCountGold').textContent = cntGold;
+      document.getElementById('tcCountMythic').textContent = cntMythic;
+
       const q = document.getElementById('vocabSearchInput').value.trim().toLowerCase();
       const filter = document.getElementById('vocabLevelSelect').value;
 
       const filtered = vocabBookCache.filter(v => {
+        const b = Number(v.box) || 0;
         if (filter === 'KIDS' && !v.isKidsItem) return false;
-        else if (filter === 'WEAK' && v.box !== 1 && v.wrong === 0) return false;
-        else if (filter !== 'ALL' && filter !== 'KIDS' && filter !== 'WEAK' && String(v.cefr).toUpperCase() !== filter) return false;
+        else if (filter === 'MYTHIC' && b < 5) return false;
+        else if (filter === 'GOLD' && (b < 3 || b > 4)) return false;
+        else if (filter === 'SILVER' && (b < 1 || b > 2)) return false;
+        else if (filter === 'WEAK' && b !== 1 && v.wrong === 0) return false;
+        else if (['ALL', 'KIDS', 'MYTHIC', 'GOLD', 'SILVER', 'WEAK'].indexOf(filter) === -1 && String(v.cefr).toUpperCase() !== filter) return false;
         if (!q) return true;
         return String(v.word).toLowerCase().includes(q) || String(v.meaning).toLowerCase().includes(q) || String(v.topic).toLowerCase().includes(q);
       });
 
-      document.getElementById('vocabBookCount').textContent = 'แสดง ' + filtered.length + ' จากทั้งหมด ' + vocabBookCache.length + ' คำ';
+      document.getElementById('vocabBookCount').textContent = 'แสดง ' + filtered.length + ' จากทั้งหมด ' + vocabBookCache.length + ' การ์ด';
       const listEl = document.getElementById('vocabBookList');
       listEl.innerHTML = '';
 
       if (filtered.length === 0) {
-        listEl.innerHTML = '<div class="text-center text-sm text-slate-400 py-8">ไม่พบคำศัพท์ที่ตรงเงื่อนไข</div>';
+        listEl.className = 'max-h-[58vh] overflow-y-auto pr-1';
+        listEl.innerHTML = '<div class="text-center text-sm text-slate-400 py-8">ไม่พบการ์ดคำศัพท์ที่ตรงเงื่อนไข</div>';
         return;
       }
 
-      filtered.forEach(v => {
-        const boxBadge = v.box === 0
-          ? '<span class="px-1.5 py-0.5 text-[10px] rounded bg-slate-700 text-slate-300">ใหม่</span>'
-          : '<span class="px-1.5 py-0.5 text-[10px] rounded ' + (v.box >= 4 ? 'bg-emerald-700 text-emerald-100' : 'bg-cyan-800 text-cyan-100') + '">Box ' + v.box + '</span>';
+      if (vocabDisplayMode === 'cards') {
+        listEl.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[58vh] overflow-y-auto pr-1 pb-2';
+        filtered.forEach(v => {
+          const r = getCardRarityInfo(v.box);
+          const emoji = getTopicEmoji(v.topic, v.word);
+          const card = document.createElement('div');
+          card.className = 'tc-card ' + r.cls;
+          card.innerHTML =
+            '<div class="tc-inner p-2.5 flex flex-col justify-between gap-1.5 text-center">' +
+              '<div class="flex justify-between items-center text-[9px]">' +
+                '<span class="px-1.5 py-0.5 rounded bg-indigo-600/80 text-white font-bold">' + escapeHtml(v.cefr || 'A1') + '</span>' +
+                '<span class="font-extrabold text-amber-300">' + r.stars + '</span>' +
+              '</div>' +
+              '<div class="py-1">' +
+                '<div class="text-2xl leading-none mb-1">' + emoji + '</div>' +
+                '<div class="font-extrabold text-white text-sm leading-tight break-words">' + escapeHtml(v.word) + '</div>' +
+                '<div class="text-[11px] text-teal-300 font-medium mt-0.5 line-clamp-2">' + escapeHtml(v.meaning) + '</div>' +
+              '</div>' +
+              '<div class="flex justify-between items-center pt-1 border-t border-slate-700/70 text-[9px]">' +
+                '<span class="text-slate-400 truncate">' + r.badge + '</span>' +
+                '<button type="button" class="tc-mini-speak px-1.5 py-0.5 rounded bg-slate-700 hover:bg-indigo-600 text-white">🔊</button>' +
+              '</div>' +
+            '</div>';
 
-        const card = document.createElement('div');
-        card.className = 'p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1';
-        card.innerHTML =
-          '<div class="flex justify-between items-start gap-2">' +
-            '<div><span class="font-bold text-white text-base">' + escapeHtml(v.word) + '</span> <span class="text-xs text-slate-400">(' + escapeHtml(v.pos) + ') ' + escapeHtml(v.ipa) + '</span></div>' +
-            '<div class="flex items-center gap-1.5 shrink-0">' +
-              '<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-600 text-white">' + escapeHtml(v.cefr) + '</span>' +
-              boxBadge +
-              '<button type="button" class="speak-vocab-btn px-2 py-0.5 rounded bg-slate-700 hover:bg-indigo-600 text-xs">🔊</button>' +
+          card.querySelector('.tc-mini-speak').addEventListener('click', (e) => {
+            e.stopPropagation();
+            speakText(v.word, isKidMode ? 0.88 : 0.95);
+          });
+          card.addEventListener('click', () => openCardDetailModal(v));
+          listEl.appendChild(card);
+        });
+      } else {
+        listEl.className = 'space-y-2.5 max-h-[58vh] overflow-y-auto pr-1';
+        filtered.forEach(v => {
+          const r = getCardRarityInfo(v.box);
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1';
+          card.innerHTML =
+            '<div class="flex justify-between items-start gap-2">' +
+              '<div><span class="font-bold text-white text-base">' + escapeHtml(v.word) + '</span> <span class="text-xs text-slate-400">(' + escapeHtml(v.pos) + ') ' + escapeHtml(v.ipa) + '</span></div>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-600 text-white">' + escapeHtml(v.cefr) + '</span>' +
+                '<span class="px-1.5 py-0.5 text-[10px] rounded border ' + r.badgeCls + '">' + r.badge + '</span>' +
+                '<button type="button" class="speak-vocab-btn px-2 py-0.5 rounded bg-slate-700 hover:bg-indigo-600 text-xs">🔊</button>' +
+              '</div>' +
             '</div>' +
-          '</div>' +
-          '<div class="text-sm text-teal-300 font-medium">' + escapeHtml(v.meaning) + '</div>' +
-          renderCollocationChips(v.collocation) +
-          '<div class="text-xs text-slate-300 pt-1">💬 ' + escapeHtml(v.exampleEn) + '</div>' +
-          '<div class="text-[11px] text-slate-400">' + escapeHtml(v.exampleTh) + '</div>';
+            '<div class="text-sm text-teal-300 font-medium">' + escapeHtml(v.meaning) + '</div>' +
+            renderCollocationChips(v.collocation) +
+            '<div class="text-xs text-slate-300 pt-1">💬 ' + escapeHtml(v.exampleEn) + '</div>' +
+            '<div class="text-[11px] text-slate-400">' + escapeHtml(v.exampleTh) + '</div>';
 
-        card.querySelector('.speak-vocab-btn').addEventListener('click', () => speakText(v.word + '. ' + v.exampleEn, isKidMode ? 0.88 : 0.95));
-        listEl.appendChild(card);
-      });
+          card.querySelector('.speak-vocab-btn').addEventListener('click', () => speakText(v.word + '. ' + v.exampleEn, isKidMode ? 0.88 : 0.95));
+          listEl.appendChild(card);
+        });
+      }
     }
 
     // ==================== AI WRITING STUDIO ====================
@@ -4400,6 +5066,909 @@
       } finally {
         btn.disabled = false;
         btn.textContent = '✨ ส่งให้ Gemini ตรวจ';
+      }
+    }
+
+    // ==================== v5.0 HERO & PET EVOLUTION ENGINE (DYNAMIC CLIENT-SIDE) ====================
+    function svgToDataUri(svgStr) {
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svgStr.trim());
+    }
+
+    // คู่หูสัตว์เลี้ยงสไตล์การ์ตูนเวกเตอร์โหลดทันที 0ms (สามารถเปลี่ยน URL รูปจริงทับได้ใน config.js)
+    const BUILTIN_PET_SVGS = {
+      petEggGold: svgToDataUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="eg" cx="38%" cy="32%" r="65%"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></radialGradient></defs><ellipse cx="50" cy="86" rx="26" ry="7" fill="rgba(0,0,0,0.35)"/><path d="M50 14 C30 14 20 44 22 65 C24 81 36 86 50 86 C64 86 76 81 78 65 C80 44 70 14 50 14 Z" fill="url(#eg)" stroke="#fde68a" stroke-width="2.5"/><path d="M36 42 L45 48 L40 58 L52 52 L60 60" fill="none" stroke="#fef9c3" stroke-width="2.5" stroke-linecap="round"/><circle cx="38" cy="30" r="5" fill="#fffbeb" opacity="0.65"/><circle cx="64" cy="40" r="3" fill="#fef08a" opacity="0.8"/></svg>'),
+      petAdultStage1: svgToDataUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><ellipse cx="50" cy="88" rx="28" ry="6" fill="rgba(0,0,0,0.35)"/><path d="M22 52 Q8 32 28 36 Q34 45 36 52 Z" fill="#d97706" stroke="#fde68a" stroke-width="2"/><path d="M78 52 Q92 32 72 36 Q66 45 64 52 Z" fill="#d97706" stroke="#fde68a" stroke-width="2"/><ellipse cx="50" cy="64" rx="22" ry="18" fill="#b45309" stroke="#fcd34d" stroke-width="2"/><circle cx="50" cy="40" r="18" fill="#fef3c7" stroke="#f59e0b" stroke-width="2.5"/><polygon points="34,26 42,16 46,28" fill="#f59e0b"/><polygon points="66,26 58,16 54,28" fill="#f59e0b"/><circle cx="43" cy="38" r="3.5" fill="#1e293b"/><circle cx="57" cy="38" r="3.5" fill="#1e293b"/><circle cx="44" cy="37" r="1.2" fill="#fff"/><circle cx="58" cy="37" r="1.2" fill="#fff"/><polygon points="50,41 44,49 56,49" fill="#f59e0b"/><path d="M40 80 L40 87 M60 80 L60 87" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/></svg>'),
+      petAdultStage2: svgToDataUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="dg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#818cf8"/><stop offset="50%" stop-color="#4338ca"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient></defs><ellipse cx="50" cy="90" rx="30" ry="6" fill="rgba(0,0,0,0.4)"/><path d="M24 46 L4 18 L28 30 L16 56 Z" fill="#6366f1" stroke="#fbbf24" stroke-width="2"/><path d="M76 46 L96 18 L72 30 L84 56 Z" fill="#6366f1" stroke="#fbbf24" stroke-width="2"/><ellipse cx="50" cy="62" rx="22" ry="20" fill="url(#dg)" stroke="#fbbf24" stroke-width="2.5"/><path d="M40 52 L50 74 L60 52 Z" fill="#fbbf24" opacity="0.85"/><circle cx="50" cy="36" r="16" fill="#4f46e5" stroke="#fde047" stroke-width="2.5"/><path d="M36 24 L28 10 L44 22 Z M64 24 L72 10 L56 22 Z" fill="#facc15"/><circle cx="44" cy="35" r="3.2" fill="#fef08a"/><circle cx="56" cy="35" r="3.2" fill="#fef08a"/><path d="M44 43 Q50 47 56 43" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round"/></svg>'),
+      petEggKid: svgToDataUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="ek" cx="38%" cy="30%" r="68%"><stop offset="0%" stop-color="#ffffff"/><stop offset="65%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#86efac"/></radialGradient></defs><ellipse cx="50" cy="86" rx="26" ry="7" fill="rgba(0,0,0,0.3)"/><path d="M50 14 C30 14 20 44 22 65 C24 81 36 86 50 86 C64 86 76 81 78 65 C80 44 70 14 50 14 Z" fill="url(#ek)" stroke="#34d399" stroke-width="3"/><circle cx="38" cy="40" r="7" fill="#22c55e" opacity="0.75"/><circle cx="62" cy="52" r="9" fill="#10b981" opacity="0.7"/><circle cx="44" cy="68" r="6" fill="#34d399" opacity="0.75"/><circle cx="56" cy="29" r="4" fill="#22c55e" opacity="0.65"/></svg>'),
+      petKidStage1: svgToDataUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><ellipse cx="50" cy="88" rx="26" ry="6" fill="rgba(0,0,0,0.3)"/><path d="M26 70 Q12 72 16 58 Q26 62 34 62 Z" fill="#10b981"/><ellipse cx="50" cy="64" rx="20" ry="17" fill="#10b981" stroke="#6ee7b7" stroke-width="2.5"/><ellipse cx="52" cy="66" rx="11" ry="11" fill="#fef08a"/><circle cx="54" cy="38" r="18" fill="#10b981" stroke="#6ee7b7" stroke-width="2.5"/><polygon points="40,22 44,14 48,22" fill="#38bdf8"/><polygon points="50,20 55,12 58,21" fill="#38bdf8"/><circle cx="48" cy="36" r="4" fill="#0f172a"/><circle cx="61" cy="36" r="4" fill="#0f172a"/><circle cx="49" cy="34.5" r="1.5" fill="#fff"/><circle cx="62" cy="34.5" r="1.5" fill="#fff"/><path d="M48 45 Q55 50 63 45" fill="none" stroke="#064e3b" stroke-width="2.5" stroke-linecap="round"/><circle cx="42" cy="42" r="2.8" fill="#fda4af" opacity="0.75"/><circle cx="66" cy="42" r="2.8" fill="#fda4af" opacity="0.75"/></svg>'),
+      petKidStage2: svgToDataUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="cdg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="55%" stop-color="#818cf8"/><stop offset="100%" stop-color="#c084fc"/></linearGradient></defs><ellipse cx="50" cy="89" rx="28" ry="6" fill="rgba(0,0,0,0.3)"/><path d="M26 48 Q4 24 22 24 Q32 30 34 46 Z" fill="#f472b6" stroke="#fde047" stroke-width="2"/><path d="M74 48 Q96 24 78 24 Q68 30 66 46 Z" fill="#f472b6" stroke="#fde047" stroke-width="2"/><ellipse cx="50" cy="64" rx="20" ry="18" fill="url(#cdg)" stroke="#e0f2fe" stroke-width="2.5"/><ellipse cx="50" cy="66" rx="10" ry="11" fill="#fef9c3"/><circle cx="50" cy="38" r="17" fill="url(#cdg)" stroke="#e0f2fe" stroke-width="2.5"/><polygon points="50,12 53,20 61,20 55,25 57,32 50,28 43,32 45,25 39,20 47,20" fill="#facc15" transform="scale(0.6) translate(33,-4)"/><circle cx="43" cy="38" r="3.8" fill="#0f172a"/><circle cx="57" cy="38" r="3.8" fill="#0f172a"/><circle cx="44.2" cy="36.5" r="1.4" fill="#fff"/><circle cx="58.2" cy="36.5" r="1.4" fill="#fff"/><path d="M45 45 Q50 50 55 45" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>')
+    };
+
+    function getPetSpriteUrl(key) {
+      return (SPRITES && SPRITES[key]) ? SPRITES[key] : (BUILTIN_PET_SVGS[key] || BUILTIN_PET_SVGS.petEggGold);
+    }
+
+    function getHeroEvolutionList(kidFlag) {
+      if (kidFlag) {
+        return [
+          { tier: 1, minLv: 1, name: 'Little Adventurer', thName: 'นักผจญภัยฝึกหัด', weapon: '🪵 ดาบไม้ผจญภัย', auraCls: 'evo-aura-1', sprite: SPRITES.kidHeroLv1 || SPRITES.kidHero },
+          { tier: 2, minLv: 4, name: 'Dino Rider Knight', thName: 'อัศวินไดโนเสาร์', weapon: '🛡️ ดาบดาวตก', auraCls: 'evo-aura-2', sprite: SPRITES.kidHeroLv4 || SPRITES.kidHero },
+          { tier: 3, minLv: 8, name: 'Star Guardian Hero', thName: 'ผู้พิทักษ์ดวงดาว', weapon: '🌟 คทาแสงดวงดาว', auraCls: 'evo-aura-3', sprite: SPRITES.kidHeroLv8 || SPRITES.kidHero }
+        ];
+      }
+      return [
+        { tier: 1, minLv: 1, name: 'Squire', thName: 'ผู้ช่วยอัศวิน', weapon: '⚔️ ดาบเหล็กฝึกหัด', auraCls: 'evo-aura-1', sprite: SPRITES.adultHeroLv1 || SPRITES.adultHero },
+        { tier: 2, minLv: 4, name: 'Runebound Spellsword', thName: 'นักรบอาคม', weapon: '⚡ ดาบรูนเวทมนตร์', auraCls: 'evo-aura-2', sprite: SPRITES.adultHeroLv4 || SPRITES.adultHero },
+        { tier: 3, minLv: 8, name: 'Mythic Radiant Champion', thName: 'แชมเปียนแสงศักดิ์สิทธิ์', weapon: '✨ ดาบแสงศักดิ์สิทธิ์', auraCls: 'evo-aura-3', sprite: SPRITES.adultHeroLv8 || SPRITES.adultHero }
+      ];
+    }
+
+    function getHeroEvolutionTier(kidFlag, level) {
+      const lv = Number(level) || 1;
+      const list = getHeroEvolutionList(kidFlag);
+      let current = list[0];
+      let next = null;
+      for (let i = 0; i < list.length; i++) {
+        if (lv >= list[i].minLv) {
+          current = list[i];
+          next = list[i + 1] || null;
+        }
+      }
+      return Object.assign({}, current, { nextTier: next });
+    }
+
+    function getPetEvolutionTier(kidFlag, streak) {
+      const st = Number(streak) || 0;
+      const list = kidFlag
+        ? [
+            { stage: 0, minStreak: 0, badge: 'EGG', name: 'ไข่จุดมังกร', sprite: getPetSpriteUrl('petEggKid'), isEgg: true, cheer: '🥚 สู้ๆ!' },
+            { stage: 1, minStreak: 2, badge: 'LV.1', name: 'เบบี้แรปเตอร์', sprite: getPetSpriteUrl('petKidStage1'), isEgg: false, cheer: '🦖 Roar!' },
+            { stage: 2, minStreak: 5, badge: 'MAX', name: 'มังกรสวรรค์น้อย', sprite: getPetSpriteUrl('petKidStage2'), isEgg: false, cheer: '🌟 ปังมาก!' }
+          ]
+        : [
+            { stage: 0, minStreak: 0, badge: 'EGG', name: 'ไข่ฟองทอง', sprite: getPetSpriteUrl('petEggGold'), isEgg: true, cheer: '🥚 พลังมา!' },
+            { stage: 1, minStreak: 2, badge: 'LV.1', name: 'ลูกกริฟฟอนน้อย', sprite: getPetSpriteUrl('petAdultStage1'), isEgg: false, cheer: '🦅 โจมตี!' },
+            { stage: 2, minStreak: 5, badge: 'MAX', name: 'มังกรศึกพิทักษ์', sprite: getPetSpriteUrl('petAdultStage2'), isEgg: false, cheer: '🔥 CRIT!' }
+          ];
+      let current = list[0];
+      let next = null;
+      for (let i = 0; i < list.length; i++) {
+        if (st >= list[i].minStreak) {
+          current = list[i];
+          next = list[i + 1] || null;
+        }
+      }
+      return Object.assign({}, current, { nextStage: next });
+    }
+
+    function updateHeroAndPetVisuals(profile) {
+      const kidFlag = Boolean(profile.isKid) || isKidMode;
+      const lv = Number(profile.level) || 1;
+      const st = Number(profile.streak) || 0;
+      const heroEvo = getHeroEvolutionTier(kidFlag, lv);
+      const petEvo = getPetEvolutionTier(kidFlag, st);
+
+      // Header & Battle & Result Sprites
+      ['headerHeroAvatar', 'heroSprite', 'resultHeroImg', 'rpSummaryHeroImg', 'blitzResultHeroImg'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.src = heroEvo.sprite;
+      });
+      const heroSpriteEl = document.getElementById('heroSprite');
+      if (heroSpriteEl) {
+        heroSpriteEl.classList.remove('evo-aura-1', 'evo-aura-2', 'evo-aura-3');
+        heroSpriteEl.classList.add(heroEvo.auraCls);
+      }
+
+      // Dashboard Evolution Showcase Card
+      const themeTag = document.getElementById('evoThemeTag');
+      if (themeTag) {
+        themeTag.textContent = kidFlag ? '🌟 KID ADVENTURE • วิวัฒนาการ & คู่หู' : '⚔️ DARK FANTASY • วิวัฒนาการ & คู่หู';
+      }
+      const weaponEl = document.getElementById('evoWeaponBadge');
+      if (weaponEl) weaponEl.textContent = heroEvo.weapon;
+
+      const dashHeroImg = document.getElementById('dashHeroEvoImg');
+      if (dashHeroImg) {
+        dashHeroImg.src = heroEvo.sprite;
+        dashHeroImg.className = 'w-14 h-14 object-contain sprite-idle ' + heroEvo.auraCls;
+      }
+      const dashStageNum = document.getElementById('dashHeroStageNum');
+      if (dashStageNum) dashStageNum.textContent = 'S' + heroEvo.tier;
+      const dashStageName = document.getElementById('dashHeroStageName');
+      if (dashStageName) dashStageName.textContent = heroEvo.name;
+      const dashNextHint = document.getElementById('dashHeroNextHint');
+      const silWrap = document.getElementById('dashNextSilhouetteWrap');
+      if (heroEvo.nextTier) {
+        const lvNeed = Math.max(1, heroEvo.nextTier.minLv - lv);
+        if (dashNextHint) dashNextHint.textContent = 'อีก ' + lvNeed + ' เลเวล → ' + heroEvo.nextTier.name;
+        if (silWrap) {
+          silWrap.classList.remove('hidden');
+          document.getElementById('dashHeroNextImg').src = heroEvo.nextTier.sprite;
+        }
+      } else {
+        if (dashNextHint) dashNextHint.textContent = '✨ ร่างวิวัฒนาการสูงสุดแล้ว!';
+        if (silWrap) silWrap.classList.add('hidden');
+      }
+
+      // Pet Card & Battle Pet Sprite
+      const dashPetImg = document.getElementById('dashPetImg');
+      if (dashPetImg) {
+        dashPetImg.src = petEvo.sprite;
+        dashPetImg.className = 'w-14 h-14 object-contain ' + (petEvo.isEgg ? 'pet-egg-wobble' : 'sprite-idle');
+      }
+      const dashPetBadge = document.getElementById('dashPetStageBadge');
+      if (dashPetBadge) dashPetBadge.textContent = petEvo.badge;
+      const dashPetName = document.getElementById('dashPetStageName');
+      if (dashPetName) dashPetName.textContent = petEvo.name;
+      const dashPetHint = document.getElementById('dashPetNextHint');
+      if (dashPetHint) {
+        if (petEvo.nextStage) {
+          const daysNeed = Math.max(1, petEvo.nextStage.minStreak - st);
+          dashPetHint.textContent = 'Streak อีก ' + daysNeed + ' วัน → ' + petEvo.nextStage.name;
+        } else {
+          dashPetHint.textContent = '🔥 คู่หูร่างสมบูรณ์พร้อมลุย!';
+        }
+      }
+
+      const battlePetEl = document.getElementById('battlePetSprite');
+      if (battlePetEl) {
+        battlePetEl.src = petEvo.sprite;
+        battlePetEl.className = 'w-11 h-11 sm:w-14 sm:h-14 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.65)] ' + (petEvo.isEgg ? 'pet-egg-wobble' : 'sprite-idle');
+      }
+
+      // Pre-fetch next tier sprite silently (Pre-Implementation Audit #2)
+      if (heroEvo.nextTier && heroEvo.nextTier.sprite) {
+        const pre = new Image();
+        pre.src = heroEvo.nextTier.sprite;
+      }
+    }
+
+    function checkAndCelebrateEvolution(prevLv, prevStreak, newProfile) {
+      if (!newProfile) return;
+      const kidFlag = Boolean(newProfile.isKid) || isKidMode;
+      const oldHero = getHeroEvolutionTier(kidFlag, prevLv);
+      const newHero = getHeroEvolutionTier(kidFlag, newProfile.level);
+      const oldPet = getPetEvolutionTier(kidFlag, prevStreak);
+      const newPet = getPetEvolutionTier(kidFlag, newProfile.streak);
+
+      if (newHero.tier > oldHero.tier) {
+        showEvolutionModal(
+          '✨ HERO EVOLUTION! (STAGE ' + newHero.tier + ')',
+          '🎉 ฮีโร่วิวัฒนาการแล้ว!',
+          newHero.sprite,
+          newHero.name + ' (' + newHero.thName + ')',
+          'ปลดล็อกอาวุธใหม่: ' + newHero.weapon + ' พร้อมออร่าพลังระดับใหม่!'
+        );
+      } else if (newPet.stage > oldPet.stage) {
+        showEvolutionModal(
+          newPet.stage === 1 ? '🥚 ไข่สัตว์เลี้ยงฟักแล้ว!' : '🔥 คู่หูวิวัฒนาการร่างสมบูรณ์!',
+          '🎉 พบกับคู่หูใหม่ของคุณ!',
+          newPet.sprite,
+          newPet.name,
+          'จากการรักษา Streak ' + newProfile.streak + ' วันต่อเนื่อง คู่หูจะร่วมต่อสู้เคียงข้างคุณในทุกสนามรบ!'
+        );
+      }
+    }
+
+    function showEvolutionModal(badge, title, imgSrc, stageName, subText) {
+      document.getElementById('evoModalBadge').textContent = badge;
+      document.getElementById('evoModalTitle').textContent = title;
+      document.getElementById('evoModalImg').src = imgSrc;
+      document.getElementById('evoModalStageName').textContent = stageName;
+      document.getElementById('evoModalSub').textContent = subText;
+      document.getElementById('evolutionModal').classList.remove('hidden');
+      playSfx('victory');
+    }
+
+    function closeEvolutionModal() {
+      document.getElementById('evolutionModal').classList.add('hidden');
+    }
+
+    function triggerPetCheer(isCrit) {
+      const petEl = document.getElementById('battlePetSprite');
+      const bubble = document.getElementById('petCheerBubble');
+      if (!petEl || !bubble) return;
+      const petEvo = getPetEvolutionTier(isKidMode, playerProfile.streak || 0);
+      petEl.classList.remove('pet-cheer-jump');
+      void petEl.offsetWidth;
+      petEl.classList.add('pet-cheer-jump');
+
+      bubble.textContent = isCrit ? '⚡ CRIT!!' : petEvo.cheer;
+      bubble.classList.remove('hidden');
+      setTimeout(() => { bubble.classList.add('hidden'); }, 900);
+    }
+
+    function triggerCritSlashVfx() {
+      const overlay = document.getElementById('critSlashOverlay');
+      if (!overlay) return;
+      overlay.classList.remove('hidden', 'anim-crit-slash');
+      void overlay.offsetWidth;
+      overlay.classList.add('anim-crit-slash');
+      setTimeout(() => { overlay.classList.add('hidden'); }, 580);
+    }
+
+    // ==================== SCENIC BATTLE ARENA BACKDROPS (ADULT vs KID) ====================
+    function buildArenaBackdropSvg(mode, kidFlag) {
+      if (kidFlag) {
+        if (mode === 'boss' || mode === 'pvp') {
+          return '<svg viewBox="0 0 600 180" preserveAspectRatio="none" class="w-full h-full"><defs><linearGradient id="kb" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#312e81"/><stop offset="60%" stop-color="#4c1d95"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient></defs><rect width="600" height="180" fill="url(#kb)"/><circle cx="90" cy="35" r="2" fill="#fef08a"/><circle cx="180" cy="22" r="2.5" fill="#fff"/><circle cx="490" cy="30" r="2.5" fill="#fde047"/><circle cx="320" cy="18" r="2" fill="#38bdf8"/><polygon points="240,150 270,55 300,150" fill="#6d28d9" opacity="0.55"/><polygon points="285,150 325,35 365,150" fill="#7c3aed" opacity="0.65"/><polygon points="350,150 380,65 410,150" fill="#5b21b6" opacity="0.5"/><ellipse cx="140" cy="162" rx="135" ry="26" fill="#0ea5e9" opacity="0.35"/><ellipse cx="460" cy="162" rx="135" ry="26" fill="#a855f7" opacity="0.35"/></svg>';
+        }
+        return '<svg viewBox="0 0 600 180" preserveAspectRatio="none" class="w-full h-full"><defs><linearGradient id="ks" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0284c7"/><stop offset="65%" stop-color="#38bdf8" stop-opacity="0.45"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="600" height="180" fill="url(#ks)"/><ellipse cx="110" cy="40" rx="45" ry="16" fill="#ffffff" opacity="0.28"/><ellipse cx="140" cy="34" rx="30" ry="14" fill="#ffffff" opacity="0.25"/><ellipse cx="470" cy="42" rx="52" ry="18" fill="#ffffff" opacity="0.26"/><path d="M40 165 Q160 125 280 165 Z" fill="#10b981" opacity="0.45"/><path d="M330 165 Q460 120 580 165 Z" fill="#34d399" opacity="0.4"/><rect x="0" y="152" width="600" height="28" fill="#065f46" opacity="0.5"/></svg>';
+      }
+      if (mode === 'boss' || mode === 'pvp') {
+        return '<svg viewBox="0 0 600 180" preserveAspectRatio="none" class="w-full h-full"><defs><linearGradient id="ab" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#450a0a"/><stop offset="60%" stop-color="#7c2d12" stop-opacity="0.55"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="600" height="180" fill="url(#ab)"/><polygon points="0,180 90,50 170,180" fill="#1c1917" opacity="0.7"/><polygon points="430,180 510,45 600,180" fill="#1c1917" opacity="0.7"/><circle cx="150" cy="95" r="3" fill="#fb923c" opacity="0.8"/><circle cx="300" cy="60" r="2.5" fill="#facc15" opacity="0.75"/><circle cx="440" cy="85" r="3" fill="#f97316" opacity="0.8"/><rect x="0" y="154" width="600" height="26" fill="#9a3412" opacity="0.35"/></svg>';
+      }
+      return '<svg viewBox="0 0 600 180" preserveAspectRatio="none" class="w-full h-full"><defs><linearGradient id="ac" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="60%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#020617"/></linearGradient></defs><rect width="600" height="180" fill="url(#ac)"/><circle cx="300" cy="48" r="26" fill="#e0e7ff" opacity="0.16"/><rect x="50" y="30" width="22" height="150" fill="#334155" opacity="0.45"/><rect x="528" y="30" width="22" height="150" fill="#334155" opacity="0.45"/><path d="M180 180 L180 65 Q300 10 420 65 L420 180 Z" fill="none" stroke="#6366f1" stroke-width="2" opacity="0.28"/><rect x="0" y="152" width="600" height="28" fill="#1e293b" opacity="0.65"/></svg>';
+    }
+
+    function applyBattleStageVisuals(mode, kidFlag, oppInfo) {
+      const themeKey = (mode === 'vocab' && kidFlag) ? 'kidVocab' : (mode === 'pvp' ? 'boss' : mode);
+      document.getElementById('battleStageBg').className = 'relative flex justify-between items-end px-3 sm:px-7 py-3 rounded-xl border border-slate-700/80 overflow-hidden min-h-[146px] bg-gradient-to-b ' + (STAGE_THEMES[themeKey] || STAGE_THEMES.vocab);
+      document.getElementById('battleArenaBackdrop').innerHTML = buildArenaBackdropSvg(mode, kidFlag);
+      updateHeroAndPetVisuals(playerProfile);
+
+      if (oppInfo) {
+        const oppHero = getHeroEvolutionTier(oppInfo.isKid, oppInfo.level || 1);
+        const oppPet = getPetEvolutionTier(oppInfo.isKid, oppInfo.streak || 0);
+        const mSprite = document.getElementById('monsterSprite');
+        mSprite.src = oppHero.sprite;
+        mSprite.classList.remove('monster-dizzy', 'evo-aura-1', 'evo-aura-2', 'evo-aura-3');
+        mSprite.classList.add(oppHero.auraCls);
+        document.getElementById('monsterName').textContent = '⚔️ ' + oppInfo.name + ' (Lv.' + (oppInfo.level || 1) + ')';
+        document.getElementById('oppPetSprite').src = oppPet.sprite;
+        document.getElementById('oppPetWrap').classList.remove('hidden');
+        document.getElementById('oppPetWrap').classList.add('flex');
+      }
+    }
+
+    // ==================== FAMILY PVP ARENA ENGINE (ASYNC + COUCH) ====================
+    let pvpLobbyData = null;
+    let activePvpContext = null; // { role: 'challenger'|'opponent', matchId, mode, tier, opponentInfo, targetScore, startMs, qStartMs, score, correct, timerId }
+    let couchState = null;
+
+    function openPvpArena(defaultTab) {
+      showView('pvpView');
+      document.getElementById('pvpLobbyPanel').classList.remove('hidden');
+      document.getElementById('couchArenaPanel').classList.add('hidden');
+      document.getElementById('pvpResultPanel').classList.add('hidden');
+      switchPvpTab(defaultTab || 'async');
+      loadPvpLobby();
+    }
+
+    function switchPvpTab(tab) {
+      const isAsync = tab !== 'couch';
+      document.getElementById('pvpTabAsync').classList.toggle('pvp-tab-active', isAsync);
+      document.getElementById('pvpTabAsync').classList.toggle('text-slate-300', !isAsync);
+      document.getElementById('pvpTabCouch').classList.toggle('pvp-tab-active', !isAsync);
+      document.getElementById('pvpTabCouch').classList.toggle('text-slate-300', isAsync);
+      document.getElementById('pvpAsyncSection').classList.toggle('hidden', !isAsync);
+      document.getElementById('pvpCouchSection').classList.toggle('hidden', isAsync);
+    }
+
+    function buildFairTierOptionsHtml(kidFlag) {
+      if (kidFlag) {
+        return '<option value="KIDS" selected>🌟 KIDS (ระดับเด็ก 9 ขวบ)</option><option value="A1">A1 (ง่าย)</option><option value="A2">A2 (กลาง)</option><option value="ALL">รวม A1–A2</option>';
+      }
+      return '<option value="B1" selected>B1 (Fair-Tier แนะนำ)</option><option value="ALL">ALL (รวมทุกระดับ A1–C1)</option><option value="A2">A2</option><option value="B2">B2 (ท้าทาย)</option><option value="C1">C1 (ขั้นสูง)</option>';
+    }
+
+    async function loadPvpLobby() {
+      const inList = document.getElementById('pvpIncomingList');
+      inList.innerHTML = '<div class="text-xs text-slate-400 text-center py-3">กำลังโหลดสนามประลอง...</div>';
+      try {
+        const res = await apiCall('pvp_get_lobby', {});
+        pvpLobbyData = res.data;
+        renderPvpLobby();
+      } catch (err) {
+        inList.innerHTML = '<div class="text-xs text-rose-400 text-center py-3">' + escapeHtml(err.message) + '</div>';
+      }
+    }
+
+    function renderPvpLobby() {
+      if (!pvpLobbyData) return;
+      const st = pvpLobbyData.myStats || { wins: 0, losses: 0, draws: 0, winStreak: 0 };
+      document.getElementById('pvpStatWins').textContent = st.wins || 0;
+      document.getElementById('pvpStatDraws').textContent = st.draws || 0;
+      document.getElementById('pvpStatLosses').textContent = st.losses || 0;
+      document.getElementById('pvpStatStreak').textContent = st.winStreak || 0;
+
+      // Populate Opponents Dropdown (Async & Couch)
+      const oppSel = document.getElementById('pvpOpponentSelect');
+      const couchP2Sel = document.getElementById('couchP2Select');
+      oppSel.innerHTML = '';
+      couchP2Sel.innerHTML = '';
+
+      const opponents = pvpLobbyData.opponents || [];
+      if (opponents.length === 0) {
+        oppSel.innerHTML = '<option value="">ยังไม่มีสมาชิกอื่นในครอบครัว</option>';
+      } else {
+        opponents.forEach(o => {
+          const opt = document.createElement('option');
+          opt.value = o.userId;
+          opt.textContent = (o.isKid ? '🌟 ' : '🛡️ ') + o.playerName + ' (Lv.' + o.level + ')';
+          oppSel.appendChild(opt);
+
+          const opt2 = opt.cloneNode(true);
+          couchP2Sel.appendChild(opt2);
+        });
+      }
+      const guestOpt = document.createElement('option');
+      guestOpt.value = 'guest_kid';
+      guestOpt.textContent = '🎮 ผู้เล่นรับเชิญ (โหมดเด็ก A1–A2)';
+      couchP2Sel.appendChild(guestOpt);
+
+      document.getElementById('pvpMyTierSelect').innerHTML = buildFairTierOptionsHtml(isKidMode);
+      document.getElementById('couchP1Label').textContent = (playerProfile.playerName || 'Hero') + ' (Lv.' + (playerProfile.level || 1) + ')';
+      document.getElementById('couchP1Tier').innerHTML = buildFairTierOptionsHtml(isKidMode);
+      onCouchP2Changed();
+
+      // Incoming Challenges
+      const inList = document.getElementById('pvpIncomingList');
+      inList.innerHTML = '';
+      const incoming = pvpLobbyData.incoming || [];
+      if (incoming.length === 0) {
+        inList.innerHTML = '<div class="rounded-xl bg-slate-900/60 border border-slate-700/70 p-3 text-xs text-slate-400 text-center">ยังไม่มีคำท้าดวลเข้ามา ลองส่งคำท้าด้านล่างก่อนได้เลย!</div>';
+      } else {
+        incoming.forEach(m => {
+          const hero = getHeroEvolutionTier(m.challengerIsKid, m.challengerLevel);
+          const card = document.createElement('div');
+          card.className = 'rounded-xl bg-gradient-to-r from-rose-950/80 to-slate-900 border border-rose-400/50 p-3 flex items-center justify-between gap-2';
+          card.innerHTML =
+            '<div class="flex items-center gap-2.5 min-w-0">' +
+              '<img src="' + hero.sprite + '" class="w-12 h-12 object-contain shrink-0 ' + hero.auraCls + '">' +
+              '<div class="min-w-0">' +
+                '<div class="text-xs font-extrabold text-white truncate">' + escapeHtml(m.challengerName) + ' ท้าดวล!</div>' +
+                '<div class="text-[11px] text-amber-300 font-bold">🎯 เป้าหมาย: ' + m.challengerScore + ' แต้ม (' + escapeHtml(m.challengerCorrect) + ')</div>' +
+                '<div class="text-[10px] text-slate-400">' + (m.mode === 'vocab' ? '⚔️ Vocab' : '🧩 Grammar') + ' • ' + escapeHtml(m.matchId) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex flex-col gap-1 shrink-0">' +
+              '<button type="button" class="btn-accept-pvp px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs">⚔️ รับคำท้า</button>' +
+              '<button type="button" class="btn-decline-pvp px-3 py-1 rounded-lg bg-slate-700 hover:bg-rose-700 text-slate-300 text-[10px]">ปฏิเสธ</button>' +
+            '</div>';
+          card.querySelector('.btn-accept-pvp').addEventListener('click', () => acceptAsyncPvpChallenge(m));
+          card.querySelector('.btn-decline-pvp').addEventListener('click', () => cancelPvpMatch(m.matchId));
+          inList.appendChild(card);
+        });
+      }
+
+      // Outgoing Challenges
+      const outWrap = document.getElementById('pvpOutgoingWrap');
+      const outList = document.getElementById('pvpOutgoingList');
+      outList.innerHTML = '';
+      const outgoing = pvpLobbyData.outgoing || [];
+      outWrap.classList.toggle('hidden', outgoing.length === 0);
+      outgoing.forEach(m => {
+        const row = document.createElement('div');
+        row.className = 'rounded-xl bg-slate-800/80 border border-amber-500/35 p-2.5 flex justify-between items-center gap-2 text-xs';
+        row.innerHTML =
+          '<div><span class="font-bold text-white">รอ ' + escapeHtml(m.opponentName) + ' รับคำท้า</span> <span class="text-amber-300 font-bold">(' + m.challengerScore + ' แต้ม)</span><div class="text-[10px] text-slate-400">' + escapeHtml(m.matchId) + ' • ' + (m.mode === 'vocab' ? 'Vocab' : 'Grammar') + ' • ระดับ ' + escapeHtml(m.challengerTier) + '</div></div>' +
+          '<button type="button" class="btn-cancel-out px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-rose-700 text-[11px] text-slate-200">ยกเลิก</button>';
+        row.querySelector('.btn-cancel-out').addEventListener('click', () => cancelPvpMatch(m.matchId));
+        outList.appendChild(row);
+      });
+
+      // History
+      const histList = document.getElementById('pvpHistoryList');
+      histList.innerHTML = '';
+      const hist = pvpLobbyData.history || [];
+      if (hist.length === 0) {
+        histList.innerHTML = '<div class="text-xs text-slate-500 text-center py-4">ยังไม่มีประวัติการดวลในครอบครัว</div>';
+      } else {
+        hist.forEach(m => {
+          const isDraw = m.winnerId === 'DRAW';
+          const winnerName = isDraw ? 'เสมอกัน' : (m.winnerId === m.challengerId ? m.challengerName : m.opponentName);
+          const iWon = m.winnerId === activeUserId;
+          const badgeCls = isDraw ? 'bg-amber-600/30 text-amber-200' : (iWon ? 'bg-emerald-600/30 text-emerald-200' : 'bg-slate-700 text-slate-200');
+
+          const row = document.createElement('div');
+          row.className = 'rounded-xl bg-slate-900/75 border border-slate-700/80 p-2.5 text-xs space-y-1';
+          row.innerHTML =
+            '<div class="flex justify-between items-center gap-2">' +
+              '<span class="font-bold text-white">' + escapeHtml(m.challengerName) + ' (' + m.challengerScore + ') vs ' + escapeHtml(m.opponentName) + ' (' + m.opponentScore + ')</span>' +
+              '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + badgeCls + '">' + (isDraw ? '🤝 เสมอ' : '🏆 ' + escapeHtml(winnerName)) + '</span>' +
+            '</div>' +
+            '<div class="text-[10px] text-slate-400 flex justify-between">' +
+              '<span>' + escapeHtml(m.matchId) + ' • ' + escapeHtml(m.mode) + '</span>' +
+              '<span>' + escapeHtml(m.completedAt ? m.completedAt.slice(0, 16).replace('T', ' ') : '') + '</span>' +
+            '</div>';
+          histList.appendChild(row);
+        });
+      }
+    }
+
+    function onCouchP2Changed() {
+      const uid = document.getElementById('couchP2Select').value;
+      const opp = (pvpLobbyData && pvpLobbyData.opponents || []).find(o => o.userId === uid);
+      const p2IsKid = opp ? opp.isKid : (uid.indexOf('kid') !== -1);
+      document.getElementById('couchP2Tier').innerHTML = buildFairTierOptionsHtml(p2IsKid);
+    }
+
+    async function cancelPvpMatch(matchId) {
+      if (!confirm('ยืนยันยกเลิกคำท้าดวล ' + matchId + ' ใช่ไหมครับ?')) return;
+      setLoading(true, 'กำลังยกเลิกคำท้า...');
+      try {
+        const res = await apiCall('pvp_cancel_match', { matchId: matchId });
+        showToast(res.message, 'info');
+        await loadPvpLobby();
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function startPvpLiveTimer() {
+      stopPvpLiveTimer();
+      if (!activePvpContext) return;
+      activePvpContext.timerId = setInterval(() => {
+        if (!activePvpContext) return;
+        const sec = ((Date.now() - activePvpContext.startMs) / 1000).toFixed(1);
+        const el = document.getElementById('pvpLiveTimerVal');
+        if (el) el.textContent = sec + 's';
+      }, 200);
+    }
+
+    function stopPvpLiveTimer() {
+      if (activePvpContext && activePvpContext.timerId) {
+        clearInterval(activePvpContext.timerId);
+        activePvpContext.timerId = null;
+      }
+    }
+
+    function updatePvpLiveHud() {
+      if (!activePvpContext) return;
+      document.getElementById('pvpLiveScoreVal').textContent = activePvpContext.score;
+      const targetEl = document.getElementById('pvpTargetScoreText');
+      if (activePvpContext.role === 'opponent') {
+        const diff = activePvpContext.targetScore - activePvpContext.score;
+        targetEl.textContent = diff >= 0
+          ? ('🎯 ต้องแซง ' + activePvpContext.targetScore + ' แต้ม')
+          : ('🔥 แซงแล้ว! (+' + Math.abs(diff) + ')');
+      } else {
+        targetEl.textContent = '⚔️ ท้าดวล ' + activePvpContext.opponentInfo.name;
+      }
+    }
+
+    async function launchAsyncPvpBattle(ctx) {
+      setLoading(true, 'กำลังเตรียมสนามประลอง PvP Fair-Tier...');
+      try {
+        const res = await apiCall('get_session_pack', { mode: ctx.mode, limit: 5, cefrFilter: ctx.tier });
+        const pack = res.data;
+        if (!pack || !pack.items || pack.items.length === 0) {
+          showToast('ไม่พบข้อสอบในระดับที่เลือก ลองเปลี่ยนระดับ Fair-Tier นะครับ', 'warning');
+          setLoading(false);
+          return;
+        }
+
+        // บังคับเป็นแบบ 4 ตัวเลือกทั้งหมดเพื่อให้จังหวะดวลความเร็วสูสีกัน 100%
+        currentPack = pack.items.map(it => {
+          const copy = Object.assign({}, it);
+          if (copy.type === 'vocab') copy.format = 'choice';
+          else if (copy.type === 'grammar') copy.format = 'grammar_choice';
+          return copy;
+        });
+
+        activePvpContext = Object.assign({}, ctx, {
+          startMs: Date.now(),
+          qStartMs: Date.now(),
+          score: 0,
+          correct: 0,
+          timerId: null
+        });
+
+        currentIndex = 0;
+        sessionResults = [];
+        playerMaxHp = 100;
+        playerHp = 100;
+        monsterMaxHp = currentPack.length * 20;
+        monsterHp = monsterMaxHp;
+        combo = 0;
+        xpGained = 0;
+        goldEarned = 0;
+        goldSpent = 0;
+        liveGold = Number(playerProfile.gold) || 0;
+        xpMultiplier = 1;
+        document.getElementById('xpBoostBadge').classList.add('hidden');
+        document.getElementById('pvpLiveHudBar').classList.remove('hidden');
+
+        applyBattleStageVisuals('pvp', isKidMode, ctx.opponentInfo);
+        updatePvpLiveHud();
+        updateCombatBars();
+        showView('battleView');
+        startPvpLiveTimer();
+        renderQuestion();
+      } catch (err) {
+        showToast('เริ่มดวล PvP ไม่สำเร็จ: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function startAsyncPvpChallenge() {
+      const oppId = document.getElementById('pvpOpponentSelect').value;
+      if (!oppId) {
+        showToast('กรุณาเพิ่มสมาชิกอีกอย่างน้อย 1 คนในหน้า Admin ก่อนส่งคำท้าดวลครับ', 'warning');
+        return;
+      }
+      const mode = document.getElementById('pvpModeSelect').value;
+      const tier = document.getElementById('pvpMyTierSelect').value;
+      const opp = (pvpLobbyData && pvpLobbyData.opponents || []).find(o => o.userId === oppId) || { userId: oppId, playerName: oppId, level: 1, streak: 0, isKid: false };
+
+      await launchAsyncPvpBattle({
+        role: 'challenger',
+        matchId: '',
+        mode: mode,
+        tier: tier,
+        targetScore: 0,
+        opponentInfo: { userId: opp.userId, name: opp.playerName, level: opp.level, streak: opp.streak, isKid: opp.isKid }
+      });
+    }
+
+    async function acceptAsyncPvpChallenge(match) {
+      const myTier = isKidMode ? 'KIDS' : (document.getElementById('pvpMyTierSelect').value || 'B1');
+      await launchAsyncPvpBattle({
+        role: 'opponent',
+        matchId: match.matchId,
+        mode: match.mode,
+        tier: myTier,
+        targetScore: match.challengerScore,
+        opponentInfo: {
+          userId: match.challengerId,
+          name: match.challengerName,
+          level: match.challengerLevel,
+          streak: match.challengerStreak,
+          isKid: match.challengerIsKid
+        }
+      });
+    }
+
+    async function finishAsyncPvpBattle() {
+      stopPvpLiveTimer();
+      const ctx = activePvpContext;
+      activePvpContext = null;
+      const totalSec = Math.max(1, Math.round(((Date.now() - ctx.startMs) / 1000) * 10) / 10);
+      const prevLv = Number(playerProfile.level) || 1;
+      const prevStreak = Number(playerProfile.streak) || 0;
+
+      setLoading(true, ctx.role === 'challenger' ? 'กำลังส่งคำท้าดวลและแจ้งเตือน...' : 'กำลังตัดสินผลแพ้-ชนะ PvP...');
+      try {
+        const myHero = getHeroEvolutionTier(isKidMode, playerProfile.level || 1);
+        const oppHero = getHeroEvolutionTier(ctx.opponentInfo.isKid, ctx.opponentInfo.level || 1);
+
+        if (ctx.role === 'challenger') {
+          const res = await apiCall('pvp_create_match', {
+            mode: ctx.mode,
+            opponentId: ctx.opponentInfo.userId,
+            tier: ctx.tier,
+            score: ctx.score,
+            correctCount: ctx.correct,
+            totalCount: currentPack.length,
+            timeSec: totalSec,
+            results: sessionResults
+          });
+          const d = res.data;
+          renderProfile(d.profile);
+          playSfx('victory');
+
+          showPvpResultScreen({
+            badge: '⚔️ ส่งคำท้าดวลสำเร็จ! (' + d.matchId + ')',
+            headline: '🚀 ส่งคำท้าถึง ' + ctx.opponentInfo.name + ' แล้ว!',
+            subtext: 'รอให้ ' + ctx.opponentInfo.name + ' เข้ามารับคำท้า เมื่อดวลจบระบบจะแจกโบนัสเพิ่มให้ทั้งคู่ทันที!',
+            left: { img: myHero.sprite, name: playerProfile.playerName, score: ctx.score, meta: ctx.correct + '/' + currentPack.length + ' ข้อ • ' + totalSec + ' วิ' },
+            right: { img: oppHero.sprite, name: ctx.opponentInfo.name, score: '???', meta: 'รอรับคำท้าดวล' },
+            xp: d.xpGained,
+            gold: d.goldGained
+          });
+          checkAndCelebrateEvolution(prevLv, prevStreak, d.profile);
+        } else {
+          const res = await apiCall('pvp_complete_match', {
+            matchId: ctx.matchId,
+            tier: ctx.tier,
+            score: ctx.score,
+            correctCount: ctx.correct,
+            totalCount: currentPack.length,
+            timeSec: totalSec,
+            results: sessionResults
+          });
+          const d = res.data;
+          renderProfile(d.profile);
+          playSfx('victory');
+
+          const headline = d.outcome === 'win'
+            ? '🏆 คุณเอาชนะ ' + d.challengerName + ' ได้สำเร็จ!'
+            : d.outcome === 'draw'
+              ? '🤝 เสมอกันอย่างสูสีสุดมันส์!'
+              : '💪 นักสู้ใจเด็ด! เกือบแซง ' + d.challengerName + ' แล้ว!';
+
+          showPvpResultScreen({
+            badge: '🏁 สรุปผล PvP DUEL (' + d.matchId + ')',
+            headline: headline,
+            subtext: d.outcome === 'lose' ? 'คุณยังได้รับรางวัลนักสู้ใจเด็ดเต็มๆ พร้อมแก้มือรอบหน้าได้เลย!' : 'รางวัลโบนัส XP & Gold เข้าบัญชีทั้งสองฝ่ายแล้ว!',
+            left: { img: myHero.sprite, name: d.opponentName, score: d.opponentScore, meta: d.opponentCorrect + ' ข้อ • ' + d.opponentTimeSec + ' วิ' },
+            right: { img: oppHero.sprite, name: d.challengerName, score: d.challengerScore, meta: d.challengerCorrect + ' ข้อ • ' + d.challengerTimeSec + ' วิ' },
+            xp: d.xpGained,
+            gold: d.goldGained
+          });
+          checkAndCelebrateEvolution(prevLv, prevStreak, d.profile);
+        }
+      } catch (err) {
+        showToast('บันทึกผล PvP ไม่สำเร็จ: ' + err.message, 'error');
+        openPvpArena('async');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function showPvpResultScreen(cfg) {
+      showView('pvpView');
+      document.getElementById('pvpLobbyPanel').classList.add('hidden');
+      document.getElementById('couchArenaPanel').classList.add('hidden');
+      document.getElementById('pvpResultPanel').classList.remove('hidden');
+
+      document.getElementById('pvpResBadge').textContent = cfg.badge;
+      document.getElementById('pvpResHeadline').textContent = cfg.headline;
+      document.getElementById('pvpResSubtext').textContent = cfg.subtext;
+      document.getElementById('pvpResLeftImg').src = cfg.left.img;
+      document.getElementById('pvpResLeftName').textContent = cfg.left.name;
+      document.getElementById('pvpResLeftScore').textContent = cfg.left.score;
+      document.getElementById('pvpResLeftMeta').textContent = cfg.left.meta;
+      document.getElementById('pvpResRightImg').src = cfg.right.img;
+      document.getElementById('pvpResRightName').textContent = cfg.right.name;
+      document.getElementById('pvpResRightScore').textContent = cfg.right.score;
+      document.getElementById('pvpResRightMeta').textContent = cfg.right.meta;
+      document.getElementById('pvpResXp').textContent = '+' + (cfg.xp || 0) + ' XP';
+      document.getElementById('pvpResGold').textContent = '+' + (cfg.gold || 0) + ' 💰';
+    }
+
+    // ==================== LOCAL COUCH PVP (2 PLAYERS ON 1 DEVICE) ====================
+    async function startCouchPvpGame() {
+      const p2Uid = document.getElementById('couchP2Select').value;
+      const opp = (pvpLobbyData && pvpLobbyData.opponents || []).find(o => o.userId === p2Uid);
+      const p2Info = opp
+        ? { userId: opp.userId, name: opp.playerName, level: opp.level, streak: opp.streak, isKid: opp.isKid }
+        : { userId: 'guest', name: 'Junior Challenger', level: 1, streak: 2, isKid: true };
+
+      const p1Tier = document.getElementById('couchP1Tier').value;
+      const p2Tier = document.getElementById('couchP2Tier').value;
+      const mode = document.getElementById('couchModeSelect').value;
+      const rounds = Number(document.getElementById('couchRoundsSelect').value) || 5;
+
+      setLoading(true, 'กำลังจัดชุดข้อสอบ Fair-Tier สำหรับผู้เล่นทั้ง 2 ฝั่ง...');
+      try {
+        const res = await apiCall('pvp_couch_pack', {
+          mode: mode,
+          rounds: rounds,
+          p2UserId: p2Info.userId === 'guest' ? 'kid_1' : p2Info.userId,
+          p1Tier: p1Tier,
+          p2Tier: p2Tier
+        });
+        const d = res.data;
+        if (!d.p1Items.length || !d.p2Items.length) {
+          showToast('ไม่พบข้อสอบเพียงพอสำหรับระดับที่เลือก กรุณาลองเปลี่ยนระดับครับ', 'warning');
+          setLoading(false);
+          return;
+        }
+
+        const p1Hero = getHeroEvolutionTier(isKidMode, playerProfile.level || 1);
+        const p1Pet = getPetEvolutionTier(isKidMode, playerProfile.streak || 0);
+        const p2Hero = getHeroEvolutionTier(p2Info.isKid, p2Info.level || 1);
+        const p2Pet = getPetEvolutionTier(p2Info.isKid, p2Info.streak || 0);
+
+        couchState = {
+          mode: mode,
+          rounds: Math.min(rounds, d.p1Items.length, d.p2Items.length),
+          turnIdx: 0, // 0, 2, 4... = P1 | 1, 3, 5... = P2
+          p1: { userId: activeUserId, name: playerProfile.playerName, tier: p1Tier, hp: 100, score: 0, correct: 0, combo: 0, items: d.p1Items, hero: p1Hero, pet: p1Pet },
+          p2: { userId: p2Info.userId, name: p2Info.name, tier: p2Tier, hp: 100, score: 0, correct: 0, combo: 0, items: d.p2Items, hero: p2Hero, pet: p2Pet },
+          answered: false
+        };
+
+        document.getElementById('couchArenaBackdrop').innerHTML = buildArenaBackdropSvg('pvp', p2Info.isKid);
+        document.getElementById('couchP1Sprite').src = p1Hero.sprite;
+        document.getElementById('couchP1Pet').src = p1Pet.sprite;
+        document.getElementById('couchP2Sprite').src = p2Hero.sprite;
+        document.getElementById('couchP2Pet').src = p2Pet.sprite;
+        document.getElementById('couchP1HpName').textContent = '🛡️ ' + couchState.p1.name;
+        document.getElementById('couchP2HpName').textContent = '🌟 ' + couchState.p2.name;
+
+        document.getElementById('pvpLobbyPanel').classList.add('hidden');
+        document.getElementById('pvpResultPanel').classList.add('hidden');
+        document.getElementById('couchArenaPanel').classList.remove('hidden');
+
+        renderCouchTurn();
+      } catch (err) {
+        showToast('เริ่ม Couch PvP ไม่สำเร็จ: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function updateCouchHud() {
+      if (!couchState) return;
+      document.getElementById('couchP1ScoreHp').textContent = couchState.p1.score + ' แต้ม • ' + couchState.p1.hp + ' HP';
+      document.getElementById('couchP1HpBar').style.width = Math.max(0, couchState.p1.hp) + '%';
+      document.getElementById('couchP2ScoreHp').textContent = couchState.p2.score + ' แต้ม • ' + couchState.p2.hp + ' HP';
+      document.getElementById('couchP2HpBar').style.width = Math.max(0, couchState.p2.hp) + '%';
+    }
+
+    function renderCouchTurn() {
+      if (!couchState) return;
+      couchState.answered = false;
+      const isP1 = (couchState.turnIdx % 2 === 0);
+      const roundNum = Math.floor(couchState.turnIdx / 2) + 1;
+      const actor = isP1 ? couchState.p1 : couchState.p2;
+      const item = actor.items[roundNum - 1];
+
+      document.getElementById('couchTurnCounter').textContent = 'รอบที่ ' + roundNum + ' / ' + couchState.rounds;
+      const banner = document.getElementById('couchTurnBanner');
+      const pill = document.getElementById('couchActivePlayerPill');
+      const card = document.getElementById('couchQuestionCard');
+
+      banner.textContent = 'ตาของ ' + actor.name;
+      banner.className = 'px-2.5 py-0.5 rounded-full text-white font-extrabold ' + (isP1 ? 'bg-indigo-600' : 'bg-sky-600');
+      pill.textContent = (isP1 ? '🛡️ ถึงตา ' : '🌟 ถึงตา ') + actor.name + '! (' + item.cefr + ')';
+      pill.className = 'px-3 py-1 rounded-full text-white text-xs font-extrabold ' + (isP1 ? 'bg-indigo-600' : 'bg-sky-600');
+      card.className = 'card-glass rounded-2xl p-5 space-y-4 border-2 ' + (isP1 ? 'border-indigo-400/60' : 'border-sky-400/60');
+
+      const promptEl = document.getElementById('couchPrompt');
+      const subEl = document.getElementById('couchSub');
+      const choicesEl = document.getElementById('couchChoices');
+      document.getElementById('couchFeedback').classList.add('hidden');
+      choicesEl.innerHTML = '';
+
+      let correctAns = '';
+      let options = [];
+      let speakTxt = '';
+      if (item.type === 'vocab') {
+        promptEl.textContent = item.word + (item.pos ? ' (' + item.pos + ')' : '');
+        subEl.textContent = item.ipa || '';
+        correctAns = item.meaning;
+        options = shuffle([item.meaning, ...(item.distractors || [])]);
+        speakTxt = item.word;
+      } else {
+        promptEl.textContent = item.questionSentence;
+        subEl.textContent = '📘 ' + (item.category || '') + (item.ruleGuide ? ' — ' + item.ruleGuide : '');
+        correctAns = item.answer;
+        options = shuffle([item.answer, ...(item.distractors || [])]);
+        speakTxt = item.fullSentence;
+      }
+
+      document.getElementById('couchSpeakBtn').onclick = () => speakText(speakTxt, isP1 ? 0.95 : 0.88);
+      if (item.type === 'vocab') speakText(item.word, isP1 ? 0.95 : 0.88);
+
+      options.forEach(opt => {
+        const isRight = normalizeText(opt) === normalizeText(correctAns);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'kid-bouncy-btn w-full text-left px-4 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-semibold text-sm sm:text-base text-white transition';
+        btn.textContent = opt;
+        btn.addEventListener('click', () => handleCouchAnswer(btn, isRight, correctAns, isP1));
+        choicesEl.appendChild(btn);
+      });
+
+      updateCouchHud();
+    }
+
+    function handleCouchAnswer(btn, isRight, correctAns, isP1) {
+      if (!couchState || couchState.answered) return;
+      couchState.answered = true;
+      document.querySelectorAll('#couchChoices button').forEach(b => { b.disabled = true; });
+
+      const actor = isP1 ? couchState.p1 : couchState.p2;
+      const target = isP1 ? couchState.p2 : couchState.p1;
+      const actorSprite = document.getElementById(isP1 ? 'couchP1Sprite' : 'couchP2Sprite');
+      const targetSprite = document.getElementById(isP1 ? 'couchP2Sprite' : 'couchP1Sprite');
+      const dmgPop = document.getElementById('couchDmgPopup');
+
+      actorSprite.classList.remove('anim-hero-attack', 'anim-monster-attack', 'anim-hit');
+      targetSprite.classList.remove('anim-hero-attack', 'anim-monster-attack', 'anim-hit');
+      dmgPop.classList.remove('anim-dmg');
+      void actorSprite.offsetWidth;
+
+      const fb = document.getElementById('couchFeedback');
+      const fbTxt = document.getElementById('couchFeedbackText');
+      fb.classList.remove('hidden', 'bg-emerald-950/80', 'border-emerald-400/50', 'bg-rose-950/80', 'border-rose-400/50');
+
+      if (isRight) {
+        actor.correct += 1;
+        actor.combo += 1;
+        const dmg = 18 + (actor.combo * 4);
+        const pts = 100 + ((actor.combo - 1) * 20);
+        actor.score += pts;
+        target.hp = Math.max(0, target.hp - dmg);
+
+        btn.classList.remove('bg-slate-800');
+        btn.classList.add('bg-emerald-600', 'border-emerald-300');
+        actorSprite.classList.add(isP1 ? 'anim-hero-attack' : 'anim-monster-attack');
+        targetSprite.classList.add('anim-hit');
+        dmgPop.textContent = '-' + dmg + ' HP!';
+        dmgPop.className = 'absolute whitespace-nowrap font-extrabold text-2xl text-amber-300 pointer-events-none anim-dmg';
+
+        playSfx(actor.combo >= 2 ? 'crit' : 'attack');
+        fb.classList.add('bg-emerald-950/80', 'border', 'border-emerald-400/50');
+        fbTxt.className = 'font-bold text-emerald-300';
+        fbTxt.textContent = '🎉 ' + actor.name + ' ตอบถูก! (+' + pts + ' แต้ม โจมตี ' + target.name + ' -' + dmg + ' HP)';
+      } else {
+        actor.combo = 0;
+        actor.hp = Math.max(0, actor.hp - 12);
+        btn.classList.remove('bg-slate-800');
+        btn.classList.add('bg-rose-700', 'border-rose-400');
+        targetSprite.classList.add(isP1 ? 'anim-monster-attack' : 'anim-hero-attack');
+        actorSprite.classList.add('anim-hit');
+        dmgPop.textContent = '💔 -12 HP';
+        dmgPop.className = 'absolute whitespace-nowrap font-extrabold text-2xl text-rose-400 pointer-events-none anim-dmg';
+
+        playSfx('hit');
+        fb.classList.add('bg-rose-950/80', 'border', 'border-rose-400/50');
+        fbTxt.className = 'font-bold text-rose-300';
+        fbTxt.textContent = '❌ พลาดนิดเดียว! เฉลยคือ: ' + correctAns;
+      }
+
+      updateCouchHud();
+    }
+
+    async function nextCouchTurn() {
+      if (!couchState) return;
+      couchState.turnIdx += 1;
+      const totalTurns = couchState.rounds * 2;
+      if (couchState.turnIdx >= totalTurns || couchState.p1.hp <= 0 || couchState.p2.hp <= 0) {
+        await finishCouchPvpGame();
+      } else {
+        renderCouchTurn();
+      }
+    }
+
+    function abortCouchPvp() {
+      if (confirm('ยกเลิกรอบดวล 2 คนตอนนี้ใช่ไหมครับ?')) {
+        couchState = null;
+        openPvpArena('couch');
+      }
+    }
+
+    async function finishCouchPvpGame() {
+      const st = couchState;
+      couchState = null;
+      const prevLv = Number(playerProfile.level) || 1;
+      const prevStreak = Number(playerProfile.streak) || 0;
+
+      setLoading(true, 'กำลังบันทึกผลดวลพ่อ-ลูกและแจกรางวัล...');
+      try {
+        const res = await apiCall('pvp_couch_finish', {
+          mode: st.mode,
+          p1Name: st.p1.name,
+          p2UserId: st.p2.userId,
+          p2Name: st.p2.name,
+          p1Tier: st.p1.tier,
+          p2Tier: st.p2.tier,
+          p1Score: st.p1.score,
+          p2Score: st.p2.score,
+          p1Correct: st.p1.correct + '/' + st.rounds,
+          p2Correct: st.p2.correct + '/' + st.rounds
+        });
+        const d = res.data;
+        renderProfile(d.profile);
+        playSfx('victory');
+
+        const headline = st.p1.score === st.p2.score
+          ? '🤝 เสมอกันอย่างสุดมันส์!'
+          : (st.p1.score > st.p2.score ? ('🏆 ' + st.p1.name + ' คว้าชัยชนะ!') : ('🏆 ' + st.p2.name + ' คว้าชัยชนะ!'));
+
+        showPvpResultScreen({
+          badge: '🤝 COUCH PVP RESULT (' + d.matchId + ')',
+          headline: headline,
+          subtext: 'ยอดเยี่ยมทั้งคู่! ระบบบันทึกลงประวัติครอบครัวและแจกโบนัส XP & Gold เรียบร้อยแล้ว!',
+          left: { img: st.p1.hero.sprite, name: st.p1.name, score: st.p1.score, meta: st.p1.correct + '/' + st.rounds + ' ข้อ • ' + st.p1.hp + ' HP' },
+          right: { img: st.p2.hero.sprite, name: st.p2.name, score: st.p2.score, meta: st.p2.correct + '/' + st.rounds + ' ข้อ • ' + st.p2.hp + ' HP' },
+          xp: d.xpGained,
+          gold: d.goldGained
+        });
+        checkAndCelebrateEvolution(prevLv, prevStreak, d.profile);
+      } catch (err) {
+        showToast('บันทึกผล Couch PvP ไม่สำเร็จ: ' + err.message, 'error');
+        openPvpArena('couch');
+      } finally {
+        setLoading(false);
       }
     }
 
