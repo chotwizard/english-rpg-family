@@ -2261,11 +2261,15 @@
         listEl.innerHTML = '';
         familyList.forEach(fp => {
           const isMe = fp.userId === activeUserId;
+          const fpHero = getHeroEvolutionTier(fp.isKid, fp.level || 1);
           const chip = document.createElement('div');
           chip.className = 'flex items-center gap-2 p-2 rounded-xl border ' +
             (isMe ? 'bg-indigo-950/70 border-indigo-400/50' : 'bg-slate-800/70 border-slate-700');
           chip.innerHTML =
-            '<img src="' + (fp.isKid ? SPRITES.kidHero : SPRITES.adultHero) + '" class="w-9 h-9 object-contain shrink-0">' +
+            '<div class="relative shrink-0">' +
+              '<img src="" alt="' + escapeHtml(fp.playerName) + '" class="family-avatar-img w-10 h-10 object-contain ' + fpHero.auraCls + '">' +
+              '<span class="absolute -bottom-0.5 -right-0.5 px-1 rounded bg-indigo-600/95 text-[8px] font-extrabold text-white leading-tight">S' + fpHero.tier + '</span>' +
+            '</div>' +
             '<div class="min-w-0 flex-1">' +
               '<div class="text-xs font-bold text-white truncate">' + escapeHtml(fp.playerName) + ' <span class="text-slate-400 font-normal">Lv.' + fp.level + '</span></div>' +
               '<div class="flex items-center justify-between text-[11px]">' +
@@ -2273,6 +2277,7 @@
                 '<span>' + (fp.playedToday ? '✅ ผ่านแล้ว' : '⏳ รอลุย') + '</span>' +
               '</div>' +
             '</div>';
+          setSpriteWithFallback(chip.querySelector('.family-avatar-img'), fpHero.sprite, fpHero.fallbackSprite);
           listEl.appendChild(chip);
         });
         board.classList.remove('hidden');
@@ -2349,10 +2354,11 @@
             ? '<span class="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[10px]">🔒 ถูกล็อก PIN</span>'
             : '<span class="px-1.5 py-0.5 rounded bg-emerald-700/70 text-emerald-100 text-[10px]">✅ ปกติ</span>';
 
+        const mHero = getHeroEvolutionTier(m.isKid, m.level || 1);
         card.innerHTML =
           '<div class="flex justify-between items-start gap-2">' +
             '<div class="flex items-center gap-2 min-w-0">' +
-              '<img src="' + (m.isKid ? SPRITES.kidHero : SPRITES.adultHero) + '" class="w-10 h-10 object-contain shrink-0">' +
+              '<img src="" alt="' + escapeHtml(m.displayName) + '" class="admin-member-avatar w-10 h-10 object-contain shrink-0 ' + mHero.auraCls + '">' +
               '<div class="min-w-0">' +
                 '<div class="font-bold text-sm text-white truncate">' + escapeHtml(m.displayName) + ' <span class="text-xs font-normal text-slate-400">(' + escapeHtml(m.userId) + ')</span></div>' +
                 '<div class="flex flex-wrap gap-1.5 items-center text-[10px] mt-0.5">' +
@@ -2374,6 +2380,7 @@
             (m.failedAttempts > 0 ? '<span class="text-amber-300">กรอกผิด: ' + m.failedAttempts + ' ครั้ง</span>' : '') +
           '</div>';
 
+        setSpriteWithFallback(card.querySelector('.admin-member-avatar'), mHero.sprite, mHero.fallbackSprite);
         card.querySelector('.btn-edit-member').addEventListener('click', () => openMemberEditModal(m));
         const delBtn = card.querySelector('.btn-del-member');
         if (delBtn) delBtn.addEventListener('click', () => deleteAdminMember(m));
@@ -5497,7 +5504,7 @@
           card.className = 'rounded-xl bg-gradient-to-r from-rose-950/80 to-slate-900 border border-rose-400/50 p-3 flex items-center justify-between gap-2';
           card.innerHTML =
             '<div class="flex items-center gap-2.5 min-w-0">' +
-              '<img src="' + hero.sprite + '" class="w-12 h-12 object-contain shrink-0 ' + hero.auraCls + '">' +
+              '<img src="" alt="' + escapeHtml(m.challengerName) + '" class="pvp-incoming-avatar w-12 h-12 object-contain shrink-0 ' + hero.auraCls + '">' +
               '<div class="min-w-0">' +
                 '<div class="text-xs font-extrabold text-white truncate">' + escapeHtml(m.challengerName) + ' ท้าดวล!</div>' +
                 '<div class="text-[11px] text-amber-300 font-bold">🎯 เป้าหมาย: ' + m.challengerScore + ' แต้ม (' + escapeHtml(m.challengerCorrect) + ')</div>' +
@@ -5508,6 +5515,7 @@
               '<button type="button" class="btn-accept-pvp px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs">⚔️ รับคำท้า</button>' +
               '<button type="button" class="btn-decline-pvp px-3 py-1 rounded-lg bg-slate-700 hover:bg-rose-700 text-slate-300 text-[10px]">ปฏิเสธ</button>' +
             '</div>';
+          setSpriteWithFallback(card.querySelector('.pvp-incoming-avatar'), hero.sprite, hero.fallbackSprite);
           card.querySelector('.btn-accept-pvp').addEventListener('click', () => acceptAsyncPvpChallenge(m));
           card.querySelector('.btn-decline-pvp').addEventListener('click', () => cancelPvpMatch(m.matchId));
           inList.appendChild(card);
