@@ -675,16 +675,16 @@
           <div id="pvpTargetScoreText" class="text-[11px] font-bold text-rose-200"></div>
         </div>
 
-        <div id="battleStageBg" class="relative flex justify-between items-end px-3 sm:px-7 py-3 rounded-xl border border-slate-700/80 overflow-hidden bg-gradient-to-b from-indigo-950/80 via-slate-900 to-slate-950 min-h-[146px]">
+        <div id="battleStageBg" class="relative flex justify-between items-end px-3 sm:px-7 py-3 rounded-xl border border-slate-700/80 overflow-hidden bg-gradient-to-b from-indigo-950/80 via-slate-900 to-slate-950 min-h-[178px] sm:min-h-[205px] shadow-inner">
           <!-- Dynamic Layered Scenic Arena Backdrop -->
-          <div id="battleArenaBackdrop" class="absolute inset-0 pointer-events-none opacity-85"></div>
-          <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/60 to-transparent pointer-events-none"></div>
+          <div id="battleArenaBackdrop" class="absolute inset-0 pointer-events-none"></div>
+          <div class="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/65 via-black/25 to-transparent pointer-events-none"></div>
 
           <!-- Left Side: Companion Pet + Evolved Hero -->
           <div class="relative z-10 flex items-end gap-0.5 sm:gap-1">
             <div class="relative flex flex-col items-center -mr-2 mb-1">
               <div id="petCheerBubble" class="hidden absolute -top-6 whitespace-nowrap px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold shadow">🔥 ลุยเลย!</div>
-              <img id="battlePetSprite" src="" alt="Pet" class="w-11 h-11 sm:w-14 sm:h-14 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.65)]">
+              <img id="battlePetSprite" src="" alt="Pet" class="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.75)]">
             </div>
             <div class="flex flex-col items-center">
               <img id="heroSprite" src="" alt="Hero" class="w-24 h-24 sm:w-28 sm:h-28 object-contain sprite-idle evo-aura-1">
@@ -718,7 +718,7 @@
               <div class="w-16 h-2.5 bg-black/50 rounded-full blur-[2px] -mt-1"></div>
             </div>
             <div id="oppPetWrap" class="hidden relative flex-col items-center -ml-2 mb-1">
-              <img id="oppPetSprite" src="" alt="Opponent Pet" class="w-11 h-11 sm:w-14 sm:h-14 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.65)]">
+              <img id="oppPetSprite" src="" alt="Opponent Pet" class="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.75)]">
             </div>
           </div>
         </div>
@@ -1366,10 +1366,11 @@
             <span id="couchTurnBanner" class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white font-extrabold">ตาของ P1</span>
           </div>
 
-          <div id="couchStageBg" class="relative flex justify-between items-end px-4 sm:px-8 py-3 rounded-xl border border-amber-500/40 overflow-hidden bg-gradient-to-b from-indigo-950 via-purple-950/80 to-slate-950 min-h-[142px]">
-            <div id="couchArenaBackdrop" class="absolute inset-0 pointer-events-none opacity-85"></div>
+          <div id="couchStageBg" class="relative flex justify-between items-end px-4 sm:px-8 py-3 rounded-xl border border-amber-500/40 overflow-hidden bg-gradient-to-b from-indigo-950 via-purple-950/80 to-slate-950 min-h-[178px] sm:min-h-[200px]">
+            <div id="couchArenaBackdrop" class="absolute inset-0 pointer-events-none"></div>
+            <div class="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/65 via-black/25 to-transparent pointer-events-none"></div>
             <div class="relative z-10 flex items-end">
-              <img id="couchP1Pet" src="" alt="P1 Pet" class="w-10 h-10 object-contain -mr-2 mb-1">
+              <img id="couchP1Pet" src="" alt="P1 Pet" class="w-14 h-14 object-contain -mr-2 mb-1 drop-shadow-[0_4px_10px_rgba(0,0,0,0.75)]">
               <img id="couchP1Sprite" src="" alt="P1" class="w-24 h-24 object-contain sprite-idle">
             </div>
             <div class="relative z-20 flex flex-col items-center self-center">
@@ -1378,7 +1379,7 @@
             </div>
             <div class="relative z-10 flex items-end">
               <img id="couchP2Sprite" src="" alt="P2" class="w-24 h-24 object-contain sprite-idle">
-              <img id="couchP2Pet" src="" alt="P2 Pet" class="w-10 h-10 object-contain -ml-2 mb-1">
+              <img id="couchP2Pet" src="" alt="P2 Pet" class="w-14 h-14 object-contain -ml-2 mb-1 drop-shadow-[0_4px_10px_rgba(0,0,0,0.75)]">
             </div>
           </div>
 
@@ -1475,7 +1476,20 @@
       grammar:   'https://lh3.googleusercontent.com/d/1cbDHV-Szgyyvg6_6a5R9BZsZ_OEQp6qi',
       speaking:  'https://lh3.googleusercontent.com/d/10iyIi0-qpbs-NUJfkDlqIKQ4NBgKrF0e',
       reading:   'https://lh3.googleusercontent.com/d/1cbDHV-Szgyyvg6_6a5R9BZsZ_OEQp6qi',
-      boss:      'https://lh3.googleusercontent.com/d/1EB3-RCBfrOY8qtVcbrkhqoqSbZAAS5cV'
+      boss:      'https://lh3.googleusercontent.com/d/1EB3-RCBfrOY8qtVcbrkhqoqSbZAAS5cV',
+      // v5.1 HD Cartoon Assets (วางในโฟลเดอร์ ./images/ บน GitHub Pages — หากยังไม่วางไฟล์จะสลับกลับภาพเดิม/SVG อัตโนมัติ)
+      adultHeroLv4: './images/hero_adult_lv4.png',
+      adultHeroLv8: './images/hero_adult_lv8.png',
+      kidHeroLv4:   './images/hero_kid_lv4.png',
+      kidHeroLv8:   './images/hero_kid_lv8.png',
+      petAdultStage1: './images/pet_adult_gryphon.png',
+      petAdultStage2: './images/pet_adult_dragon.png',
+      petKidStage1:   './images/pet_kid_raptor.png',
+      petKidStage2:   './images/pet_kid_dragon.png',
+      arenaAdultNormal: './images/arena_adult_cathedral.jpg',
+      arenaAdultBoss:   './images/arena_adult_boss.jpg',
+      arenaKidNormal:   './images/arena_kid_sky.jpg',
+      arenaKidBoss:     './images/arena_kid_boss.jpg'
     };
 
     const APP_CFG = window.APP_CONFIG || {};
@@ -2771,7 +2785,6 @@
 
     function showView(viewId) {
       stopActiveVoiceRecorder(true);
-      if (viewId !== 'battleView') stopPvpLiveTimer();
       if (viewId !== 'audioLoopView') stopAudioLoop();
       if (viewId !== 'blitzView') stopBlitzTimer();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -4207,7 +4220,7 @@
 
     // ==================== AUDIO & QUESTION RENDERING ====================
     function speakText(text, rate) {
-      if (!('speechSynthesis' in window) || !text || activeVoiceRecorder) return;
+      if (!('speechSynthesis' in window) || !text) return;
       window.speechSynthesis.cancel();
       const targetLang = ACCENTS[accentIdx].lang;
       const utter = new SpeechSynthesisUtterance(text);
@@ -5084,22 +5097,38 @@
       petKidStage2: svgToDataUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="cdg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="55%" stop-color="#818cf8"/><stop offset="100%" stop-color="#c084fc"/></linearGradient></defs><ellipse cx="50" cy="89" rx="28" ry="6" fill="rgba(0,0,0,0.3)"/><path d="M26 48 Q4 24 22 24 Q32 30 34 46 Z" fill="#f472b6" stroke="#fde047" stroke-width="2"/><path d="M74 48 Q96 24 78 24 Q68 30 66 46 Z" fill="#f472b6" stroke="#fde047" stroke-width="2"/><ellipse cx="50" cy="64" rx="20" ry="18" fill="url(#cdg)" stroke="#e0f2fe" stroke-width="2.5"/><ellipse cx="50" cy="66" rx="10" ry="11" fill="#fef9c3"/><circle cx="50" cy="38" r="17" fill="url(#cdg)" stroke="#e0f2fe" stroke-width="2.5"/><polygon points="50,12 53,20 61,20 55,25 57,32 50,28 43,32 45,25 39,20 47,20" fill="#facc15" transform="scale(0.6) translate(33,-4)"/><circle cx="43" cy="38" r="3.8" fill="#0f172a"/><circle cx="57" cy="38" r="3.8" fill="#0f172a"/><circle cx="44.2" cy="36.5" r="1.4" fill="#fff"/><circle cx="58.2" cy="36.5" r="1.4" fill="#fff"/><path d="M45 45 Q50 50 55 45" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>')
     };
 
+    function setSpriteWithFallback(imgEl, primaryUrl, fallbackUrl) {
+      if (!imgEl) return;
+      imgEl.onerror = function() {
+        if (fallbackUrl && imgEl.dataset.fallbackApplied !== '1') {
+          imgEl.dataset.fallbackApplied = '1';
+          imgEl.src = fallbackUrl;
+        }
+      };
+      imgEl.dataset.fallbackApplied = '0';
+      imgEl.src = primaryUrl || fallbackUrl || '';
+    }
+
     function getPetSpriteUrl(key) {
       return (SPRITES && SPRITES[key]) ? SPRITES[key] : (BUILTIN_PET_SVGS[key] || BUILTIN_PET_SVGS.petEggGold);
+    }
+
+    function getPetFallbackUrl(key) {
+      return BUILTIN_PET_SVGS[key] || BUILTIN_PET_SVGS.petEggGold;
     }
 
     function getHeroEvolutionList(kidFlag) {
       if (kidFlag) {
         return [
-          { tier: 1, minLv: 1, name: 'Little Adventurer', thName: 'นักผจญภัยฝึกหัด', weapon: '🪵 ดาบไม้ผจญภัย', auraCls: 'evo-aura-1', sprite: SPRITES.kidHeroLv1 || SPRITES.kidHero },
-          { tier: 2, minLv: 4, name: 'Dino Rider Knight', thName: 'อัศวินไดโนเสาร์', weapon: '🛡️ ดาบดาวตก', auraCls: 'evo-aura-2', sprite: SPRITES.kidHeroLv4 || SPRITES.kidHero },
-          { tier: 3, minLv: 8, name: 'Star Guardian Hero', thName: 'ผู้พิทักษ์ดวงดาว', weapon: '🌟 คทาแสงดวงดาว', auraCls: 'evo-aura-3', sprite: SPRITES.kidHeroLv8 || SPRITES.kidHero }
+          { tier: 1, minLv: 1, name: 'Little Adventurer', thName: 'นักผจญภัยฝึกหัด', weapon: '🪵 ดาบไม้ผจญภัย', auraCls: 'evo-aura-1', sprite: SPRITES.kidHeroLv1 || SPRITES.kidHero, fallbackSprite: SPRITES.kidHero },
+          { tier: 2, minLv: 4, name: 'Dino Rider Knight', thName: 'อัศวินไดโนเสาร์', weapon: '🛡️ ดาบดาวตก', auraCls: 'evo-aura-2', sprite: SPRITES.kidHeroLv4 || SPRITES.kidHero, fallbackSprite: SPRITES.kidHero },
+          { tier: 3, minLv: 8, name: 'Star Guardian Hero', thName: 'ผู้พิทักษ์ดวงดาว', weapon: '🌟 คทาแสงดวงดาว', auraCls: 'evo-aura-3', sprite: SPRITES.kidHeroLv8 || SPRITES.kidHero, fallbackSprite: SPRITES.kidHero }
         ];
       }
       return [
-        { tier: 1, minLv: 1, name: 'Squire', thName: 'ผู้ช่วยอัศวิน', weapon: '⚔️ ดาบเหล็กฝึกหัด', auraCls: 'evo-aura-1', sprite: SPRITES.adultHeroLv1 || SPRITES.adultHero },
-        { tier: 2, minLv: 4, name: 'Runebound Spellsword', thName: 'นักรบอาคม', weapon: '⚡ ดาบรูนเวทมนตร์', auraCls: 'evo-aura-2', sprite: SPRITES.adultHeroLv4 || SPRITES.adultHero },
-        { tier: 3, minLv: 8, name: 'Mythic Radiant Champion', thName: 'แชมเปียนแสงศักดิ์สิทธิ์', weapon: '✨ ดาบแสงศักดิ์สิทธิ์', auraCls: 'evo-aura-3', sprite: SPRITES.adultHeroLv8 || SPRITES.adultHero }
+        { tier: 1, minLv: 1, name: 'Squire', thName: 'ผู้ช่วยอัศวิน', weapon: '⚔️ ดาบเหล็กฝึกหัด', auraCls: 'evo-aura-1', sprite: SPRITES.adultHeroLv1 || SPRITES.adultHero, fallbackSprite: SPRITES.adultHero },
+        { tier: 2, minLv: 4, name: 'Runebound Spellsword', thName: 'นักรบอาคม', weapon: '⚡ ดาบรูนเวทมนตร์', auraCls: 'evo-aura-2', sprite: SPRITES.adultHeroLv4 || SPRITES.adultHero, fallbackSprite: SPRITES.adultHero },
+        { tier: 3, minLv: 8, name: 'Mythic Radiant Champion', thName: 'แชมเปียนแสงศักดิ์สิทธิ์', weapon: '✨ ดาบแสงศักดิ์สิทธิ์', auraCls: 'evo-aura-3', sprite: SPRITES.adultHeroLv8 || SPRITES.adultHero, fallbackSprite: SPRITES.adultHero }
       ];
     }
 
@@ -5121,14 +5150,14 @@
       const st = Number(streak) || 0;
       const list = kidFlag
         ? [
-            { stage: 0, minStreak: 0, badge: 'EGG', name: 'ไข่จุดมังกร', sprite: getPetSpriteUrl('petEggKid'), isEgg: true, cheer: '🥚 สู้ๆ!' },
-            { stage: 1, minStreak: 2, badge: 'LV.1', name: 'เบบี้แรปเตอร์', sprite: getPetSpriteUrl('petKidStage1'), isEgg: false, cheer: '🦖 Roar!' },
-            { stage: 2, minStreak: 5, badge: 'MAX', name: 'มังกรสวรรค์น้อย', sprite: getPetSpriteUrl('petKidStage2'), isEgg: false, cheer: '🌟 ปังมาก!' }
+            { stage: 0, minStreak: 0, badge: 'EGG', name: 'ไข่จุดมังกร', sprite: getPetSpriteUrl('petEggKid'), fallbackSprite: getPetFallbackUrl('petEggKid'), isEgg: true, cheer: '🥚 สู้ๆ!' },
+            { stage: 1, minStreak: 2, badge: 'LV.1', name: 'เบบี้แรปเตอร์', sprite: getPetSpriteUrl('petKidStage1'), fallbackSprite: getPetFallbackUrl('petKidStage1'), isEgg: false, cheer: '🦖 Roar!' },
+            { stage: 2, minStreak: 5, badge: 'MAX', name: 'มังกรสวรรค์น้อย', sprite: getPetSpriteUrl('petKidStage2'), fallbackSprite: getPetFallbackUrl('petKidStage2'), isEgg: false, cheer: '🌟 ปังมาก!' }
           ]
         : [
-            { stage: 0, minStreak: 0, badge: 'EGG', name: 'ไข่ฟองทอง', sprite: getPetSpriteUrl('petEggGold'), isEgg: true, cheer: '🥚 พลังมา!' },
-            { stage: 1, minStreak: 2, badge: 'LV.1', name: 'ลูกกริฟฟอนน้อย', sprite: getPetSpriteUrl('petAdultStage1'), isEgg: false, cheer: '🦅 โจมตี!' },
-            { stage: 2, minStreak: 5, badge: 'MAX', name: 'มังกรศึกพิทักษ์', sprite: getPetSpriteUrl('petAdultStage2'), isEgg: false, cheer: '🔥 CRIT!' }
+            { stage: 0, minStreak: 0, badge: 'EGG', name: 'ไข่ฟองทอง', sprite: getPetSpriteUrl('petEggGold'), fallbackSprite: getPetFallbackUrl('petEggGold'), isEgg: true, cheer: '🥚 พลังมา!' },
+            { stage: 1, minStreak: 2, badge: 'LV.1', name: 'ลูกกริฟฟอนน้อย', sprite: getPetSpriteUrl('petAdultStage1'), fallbackSprite: getPetFallbackUrl('petAdultStage1'), isEgg: false, cheer: '🦅 โจมตี!' },
+            { stage: 2, minStreak: 5, badge: 'MAX', name: 'มังกรศึกพิทักษ์', sprite: getPetSpriteUrl('petAdultStage2'), fallbackSprite: getPetFallbackUrl('petAdultStage2'), isEgg: false, cheer: '🔥 CRIT!' }
           ];
       let current = list[0];
       let next = null;
@@ -5148,10 +5177,10 @@
       const heroEvo = getHeroEvolutionTier(kidFlag, lv);
       const petEvo = getPetEvolutionTier(kidFlag, st);
 
-      // Header & Battle & Result Sprites
+      // Header & Battle & Result Sprites (auto fallback if custom PNG not yet uploaded)
       ['headerHeroAvatar', 'heroSprite', 'resultHeroImg', 'rpSummaryHeroImg', 'blitzResultHeroImg'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.src = heroEvo.sprite;
+        if (el) setSpriteWithFallback(el, heroEvo.sprite, heroEvo.fallbackSprite);
       });
       const heroSpriteEl = document.getElementById('heroSprite');
       if (heroSpriteEl) {
@@ -5169,7 +5198,7 @@
 
       const dashHeroImg = document.getElementById('dashHeroEvoImg');
       if (dashHeroImg) {
-        dashHeroImg.src = heroEvo.sprite;
+        setSpriteWithFallback(dashHeroImg, heroEvo.sprite, heroEvo.fallbackSprite);
         dashHeroImg.className = 'w-14 h-14 object-contain sprite-idle ' + heroEvo.auraCls;
       }
       const dashStageNum = document.getElementById('dashHeroStageNum');
@@ -5183,7 +5212,7 @@
         if (dashNextHint) dashNextHint.textContent = 'อีก ' + lvNeed + ' เลเวล → ' + heroEvo.nextTier.name;
         if (silWrap) {
           silWrap.classList.remove('hidden');
-          document.getElementById('dashHeroNextImg').src = heroEvo.nextTier.sprite;
+          setSpriteWithFallback(document.getElementById('dashHeroNextImg'), heroEvo.nextTier.sprite, heroEvo.nextTier.fallbackSprite);
         }
       } else {
         if (dashNextHint) dashNextHint.textContent = '✨ ร่างวิวัฒนาการสูงสุดแล้ว!';
@@ -5193,7 +5222,7 @@
       // Pet Card & Battle Pet Sprite
       const dashPetImg = document.getElementById('dashPetImg');
       if (dashPetImg) {
-        dashPetImg.src = petEvo.sprite;
+        setSpriteWithFallback(dashPetImg, petEvo.sprite, petEvo.fallbackSprite);
         dashPetImg.className = 'w-14 h-14 object-contain ' + (petEvo.isEgg ? 'pet-egg-wobble' : 'sprite-idle');
       }
       const dashPetBadge = document.getElementById('dashPetStageBadge');
@@ -5212,8 +5241,8 @@
 
       const battlePetEl = document.getElementById('battlePetSprite');
       if (battlePetEl) {
-        battlePetEl.src = petEvo.sprite;
-        battlePetEl.className = 'w-11 h-11 sm:w-14 sm:h-14 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.65)] ' + (petEvo.isEgg ? 'pet-egg-wobble' : 'sprite-idle');
+        setSpriteWithFallback(battlePetEl, petEvo.sprite, petEvo.fallbackSprite);
+        battlePetEl.className = 'w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.75)] ' + (petEvo.isEgg ? 'pet-egg-wobble' : 'sprite-idle');
       }
 
       // Pre-fetch next tier sprite silently (Pre-Implementation Audit #2)
@@ -5237,7 +5266,8 @@
           '🎉 ฮีโร่วิวัฒนาการแล้ว!',
           newHero.sprite,
           newHero.name + ' (' + newHero.thName + ')',
-          'ปลดล็อกอาวุธใหม่: ' + newHero.weapon + ' พร้อมออร่าพลังระดับใหม่!'
+          'ปลดล็อกอาวุธใหม่: ' + newHero.weapon + ' พร้อมออร่าพลังระดับใหม่!',
+          newHero.fallbackSprite
         );
       } else if (newPet.stage > oldPet.stage) {
         showEvolutionModal(
@@ -5245,15 +5275,16 @@
           '🎉 พบกับคู่หูใหม่ของคุณ!',
           newPet.sprite,
           newPet.name,
-          'จากการรักษา Streak ' + newProfile.streak + ' วันต่อเนื่อง คู่หูจะร่วมต่อสู้เคียงข้างคุณในทุกสนามรบ!'
+          'จากการรักษา Streak ' + newProfile.streak + ' วันต่อเนื่อง คู่หูจะร่วมต่อสู้เคียงข้างคุณในทุกสนามรบ!',
+          newPet.fallbackSprite
         );
       }
     }
 
-    function showEvolutionModal(badge, title, imgSrc, stageName, subText) {
+    function showEvolutionModal(badge, title, imgSrc, stageName, subText, fallbackSrc) {
       document.getElementById('evoModalBadge').textContent = badge;
       document.getElementById('evoModalTitle').textContent = title;
-      document.getElementById('evoModalImg').src = imgSrc;
+      setSpriteWithFallback(document.getElementById('evoModalImg'), imgSrc, fallbackSrc);
       document.getElementById('evoModalStageName').textContent = stageName;
       document.getElementById('evoModalSub').textContent = subText;
       document.getElementById('evolutionModal').classList.remove('hidden');
@@ -5301,21 +5332,40 @@
       return '<svg viewBox="0 0 600 180" preserveAspectRatio="none" class="w-full h-full"><defs><linearGradient id="ac" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="60%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#020617"/></linearGradient></defs><rect width="600" height="180" fill="url(#ac)"/><circle cx="300" cy="48" r="26" fill="#e0e7ff" opacity="0.16"/><rect x="50" y="30" width="22" height="150" fill="#334155" opacity="0.45"/><rect x="528" y="30" width="22" height="150" fill="#334155" opacity="0.45"/><path d="M180 180 L180 65 Q300 10 420 65 L420 180 Z" fill="none" stroke="#6366f1" stroke-width="2" opacity="0.28"/><rect x="0" y="152" width="600" height="28" fill="#1e293b" opacity="0.65"/></svg>';
     }
 
+    function getArenaImageUrl(mode, kidFlag) {
+      const isEpic = (mode === 'boss' || mode === 'pvp');
+      if (kidFlag) {
+        return isEpic ? SPRITES.arenaKidBoss : SPRITES.arenaKidNormal;
+      }
+      return isEpic ? SPRITES.arenaAdultBoss : SPRITES.arenaAdultNormal;
+    }
+
+    function renderArenaBackdropLayer(containerId, mode, kidFlag) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const svgFallback = buildArenaBackdropSvg(mode, kidFlag);
+      const bgImgUrl = getArenaImageUrl(mode, kidFlag);
+      const imgOverlay = bgImgUrl
+        ? '<img src="' + escapeHtml(bgImgUrl) + '" alt="Arena" class="absolute inset-0 w-full h-full object-cover object-bottom brightness-95" onerror="this.remove()">'
+        : '';
+      el.innerHTML = svgFallback + imgOverlay;
+    }
+
     function applyBattleStageVisuals(mode, kidFlag, oppInfo) {
       const themeKey = (mode === 'vocab' && kidFlag) ? 'kidVocab' : (mode === 'pvp' ? 'boss' : mode);
-      document.getElementById('battleStageBg').className = 'relative flex justify-between items-end px-3 sm:px-7 py-3 rounded-xl border border-slate-700/80 overflow-hidden min-h-[146px] bg-gradient-to-b ' + (STAGE_THEMES[themeKey] || STAGE_THEMES.vocab);
-      document.getElementById('battleArenaBackdrop').innerHTML = buildArenaBackdropSvg(mode, kidFlag);
+      document.getElementById('battleStageBg').className = 'relative flex justify-between items-end px-3 sm:px-7 py-3 rounded-xl border border-slate-700/80 overflow-hidden min-h-[178px] sm:min-h-[205px] shadow-inner bg-gradient-to-b ' + (STAGE_THEMES[themeKey] || STAGE_THEMES.vocab);
+      renderArenaBackdropLayer('battleArenaBackdrop', mode, kidFlag);
       updateHeroAndPetVisuals(playerProfile);
 
       if (oppInfo) {
         const oppHero = getHeroEvolutionTier(oppInfo.isKid, oppInfo.level || 1);
         const oppPet = getPetEvolutionTier(oppInfo.isKid, oppInfo.streak || 0);
         const mSprite = document.getElementById('monsterSprite');
-        mSprite.src = oppHero.sprite;
+        setSpriteWithFallback(mSprite, oppHero.sprite, oppHero.fallbackSprite);
         mSprite.classList.remove('monster-dizzy', 'evo-aura-1', 'evo-aura-2', 'evo-aura-3');
         mSprite.classList.add(oppHero.auraCls);
         document.getElementById('monsterName').textContent = '⚔️ ' + oppInfo.name + ' (Lv.' + (oppInfo.level || 1) + ')';
-        document.getElementById('oppPetSprite').src = oppPet.sprite;
+        setSpriteWithFallback(document.getElementById('oppPetSprite'), oppPet.sprite, oppPet.fallbackSprite);
         document.getElementById('oppPetWrap').classList.remove('hidden');
         document.getElementById('oppPetWrap').classList.add('flex');
       }
@@ -5764,11 +5814,11 @@
           answered: false
         };
 
-        document.getElementById('couchArenaBackdrop').innerHTML = buildArenaBackdropSvg('pvp', p2Info.isKid);
-        document.getElementById('couchP1Sprite').src = p1Hero.sprite;
-        document.getElementById('couchP1Pet').src = p1Pet.sprite;
-        document.getElementById('couchP2Sprite').src = p2Hero.sprite;
-        document.getElementById('couchP2Pet').src = p2Pet.sprite;
+        renderArenaBackdropLayer('couchArenaBackdrop', 'pvp', p2Info.isKid);
+        setSpriteWithFallback(document.getElementById('couchP1Sprite'), p1Hero.sprite, p1Hero.fallbackSprite);
+        setSpriteWithFallback(document.getElementById('couchP1Pet'), p1Pet.sprite, p1Pet.fallbackSprite);
+        setSpriteWithFallback(document.getElementById('couchP2Sprite'), p2Hero.sprite, p2Hero.fallbackSprite);
+        setSpriteWithFallback(document.getElementById('couchP2Pet'), p2Pet.sprite, p2Pet.fallbackSprite);
         document.getElementById('couchP1HpName').textContent = '🛡️ ' + couchState.p1.name;
         document.getElementById('couchP2HpName').textContent = '🌟 ' + couchState.p2.name;
 
