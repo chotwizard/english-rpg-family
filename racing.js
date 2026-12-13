@@ -1,6 +1,6 @@
 /**
  * =====================================================================
- * SUPERCAR HYBRID RACING & DREAM GARAGE MODULE (racing.js v6.5 HD)
+ * SUPERCAR HYBRID RACING & DREAM GARAGE MODULE (racing.js v6.6 HD - Learning Pace Edition)
  * 2.5D HD Arcade Visual Engine: Parallax HD Worlds + 3D Rear Supercars
  * Drop-in module for English RPG Mastery - Family Edition (GitHub Pages)
  * =====================================================================
@@ -90,7 +90,7 @@
     }
   ];
 
-  // ==================== v6.5 HD ASSET CACHE & SMART PRELOADER ====================
+  // ==================== v6.6 HD ASSET CACHE & SMART PRELOADER ====================
   const hdAssets = {
     bgs: {},     // worldId -> { img, loaded }
     rears: {}    // carId | 'rival' -> { img, loaded }
@@ -185,6 +185,45 @@
     part_royal_carbon: '🦅 Royal Carbon Aero Wing (สปอยเลอร์คาร์บอนพิเศษ)'
   };
 
+  const READING_PACE_KEY = 'english_rpg_racing_pace_v1';
+
+  const READING_PACES = {
+    SLOW: {
+      id: 'SLOW', label: '🐢 ฝึกอ่านช้าพิเศษ (~14 วิ)',
+      gateRate: 0.056, pauseAtY: 0, roadFactor: 0.34,
+      desc: 'สโลว์โมชันอัตโนมัติ มีเวลาอ่าน ~14 วินาที เลือกเลนแล้วกด ⚡ พุ่งชนเลย! ได้ทันที'
+    },
+    PAUSE: {
+      id: 'PAUSE', label: '🛑 หยุดรอให้เลือก (น้องเล็ก)',
+      gateRate: 0.095, pauseAtY: 0.56, roadFactor: 0.25,
+      desc: 'ป้ายคำตอบจะหยุดรอชัดๆ หน้าตัวรถ จนกว่าน้องจะเลือกเลนแล้วกดปุ่ม ⚡ พุ่งชนเลย!'
+    },
+    NORMAL: {
+      id: 'NORMAL', label: '🚗 มาตรฐานสโลว์โมชัน (~9 วิ)',
+      gateRate: 0.088, pauseAtY: 0, roadFactor: 0.42,
+      desc: 'สโลว์โมชันกำลังดี มีเวลาอ่าน ~9 วินาที พร้อมอ่านออกเสียงย้ำ 2 รอบ'
+    },
+    PRO: {
+      id: 'PRO', label: '⚡ โปรสปีด (~5 วิ)',
+      gateRate: 0.155, pauseAtY: 0, roadFactor: 0.72,
+      desc: 'ความเร็วท้าทาย ~5 วินาที สำหรับพี่โตหรือคุณพ่อ'
+    }
+  };
+
+  function getSavedReadingPace() {
+    try {
+      const v = localStorage.getItem(READING_PACE_KEY);
+      if (v && READING_PACES[v]) return v;
+    } catch (e) {}
+    return (typeof isKidMode !== 'undefined' && isKidMode) ? 'SLOW' : 'NORMAL';
+  }
+
+  function saveReadingPace(paceId) {
+    if (!READING_PACES[paceId]) return;
+    raceState.readingPace = paceId;
+    try { localStorage.setItem(READING_PACE_KEY, paceId); } catch (e) {}
+  }
+
   // ==================== MODULE STATE ====================
   let raceState = {
     garage: null,
@@ -193,6 +232,7 @@
     members: [],
     selectedWorldId: 'tokyo',
     selectedDiff: 'AUTO',
+    readingPace: 'SLOW',
     activeChampId: '',
     activeTab: 'worlds'
   };
@@ -309,17 +349,31 @@
         '</div>',
 
         '<div id="rcTabWorlds" class="space-y-3">',
-          '<div class="rounded-xl bg-slate-900/80 border border-slate-700 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">',
-            '<span class="font-bold text-cyan-300">🎚️ ปรับความยากตามผู้เล่น:</span>',
-            '<select id="rcDiffSelect" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-white font-semibold text-xs">',
-              '<option value="AUTO">✨ อัตโนมัติตามโปรไฟล์</option>',
-              '<option value="KIDS">🌟 เด็กเล็ก / Kids (คำศัพท์ง่าย)</option>',
-              '<option value="A1">📘 อังกฤษ A1 (เริ่มต้น)</option>',
-              '<option value="A2">📗 อังกฤษ A2 (ระดับกลาง)</option>',
-              '<option value="B1">📙 อังกฤษ B1 (ผู้ใหญ่/พี่โต)</option>',
-              '<option value="MATH_EASY">➕ คณิตศาสตร์ (บวก-ลบ สนุกๆ)</option>',
-              '<option value="MATH_PRO">✖️ คณิตศาสตร์ (สูตรคูณ-คิดไว)</option>',
-            '</select>',
+          '<div class="rounded-xl bg-slate-900/80 border border-slate-700 p-3 space-y-2 text-xs">',
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">',
+              '<div>',
+                '<label class="block text-[10px] font-bold text-cyan-300 mb-1">🎚️ ระดับความยากโจทย์:</label>',
+                '<select id="rcDiffSelect" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-white font-semibold text-xs">',
+                  '<option value="AUTO">✨ อัตโนมัติตามโปรไฟล์</option>',
+                  '<option value="KIDS">🌟 เด็กเล็ก / Kids (คำศัพท์ง่าย)</option>',
+                  '<option value="A1">📘 อังกฤษ A1 (เริ่มต้น)</option>',
+                  '<option value="A2">📗 อังกฤษ A2 (ระดับกลาง)</option>',
+                  '<option value="B1">📙 อังกฤษ B1 (ผู้ใหญ่/พี่โต)</option>',
+                  '<option value="MATH_EASY">➕ คณิตศาสตร์ (บวก-ลบ สนุกๆ)</option>',
+                  '<option value="MATH_PRO">✖️ คณิตศาสตร์ (สูตรคูณ-คิดไว)</option>',
+                '</select>',
+              '</div>',
+              '<div>',
+                '<label class="block text-[10px] font-bold text-amber-300 mb-1">⏱️ จังหวะความเร็วการอ่าน (Bullet Time):</label>',
+                '<select id="rcPaceSelect" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-white font-semibold text-xs">',
+                  '<option value="SLOW">🐢 ฝึกอ่านช้าพิเศษ (~14 วิ)</option>',
+                  '<option value="PAUSE">🛑 หยุดรอให้เลือก (น้องเล็ก)</option>',
+                  '<option value="NORMAL">🚗 มาตรฐานสโลว์โมชัน (~9 วิ)</option>',
+                  '<option value="PRO">⚡ โปรสปีด (~5 วิ)</option>',
+                '</select>',
+              '</div>',
+            '</div>',
+            '<div id="rcPaceHint" class="text-[11px] text-slate-300 bg-slate-950/60 rounded-lg px-2.5 py-1.5 border border-slate-800"></div>',
           '</div>',
           '<div id="rcWorldsGrid" class="space-y-2.5"></div>',
         '</div>',
@@ -338,18 +392,28 @@
             '<span id="rcHudPhasePill" class="px-2 py-0.5 rounded-full bg-cyan-600/30 border border-cyan-400/50 text-cyan-200 font-bold text-[10px]">CRUISE</span>',
           '</div>',
 
-          '<div id="rcQuestionBanner" class="hidden rounded-xl bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-950 border-2 border-amber-400/70 p-2.5 flex items-center justify-between gap-2 shadow-lg">',
+          '<div id="rcQuestionBanner" class="hidden rounded-xl bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-950 border-2 border-amber-400/80 p-2.5 flex items-center justify-between gap-2 shadow-lg">',
             '<div class="min-w-0 flex-1">',
-              '<div class="text-[10px] text-amber-300 font-bold">🚦 พุ่งชนป้ายคำตอบที่ถูกต้องเพื่อรับ NITRO!</div>',
-              '<div id="rcQuestionText" class="text-base sm:text-lg font-extrabold text-white leading-tight truncate">dinosaur</div>',
+              '<div class="flex items-center gap-1.5 flex-wrap">',
+                '<span id="rcQBadgeLabel" class="text-[10px] text-amber-300 font-bold">🚦 สโลว์โมชัน! เลือกเลนให้ตรงแล้วกด ⚡ พุ่งชนเลย!</span>',
+                '<span id="rcQRematchPill" class="hidden px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-extrabold">🔁 แก้มือ!</span>',
+              '</div>',
+              '<div class="flex items-baseline gap-2 flex-wrap mt-0.5">',
+                '<div id="rcQuestionText" class="text-lg sm:text-xl font-extrabold text-white leading-tight">dinosaur</div>',
+                '<div id="rcQuestionIpa" class="text-xs text-cyan-300 font-medium"></div>',
+              '</div>',
             '</div>',
-            '<button type="button" id="rcBtnSpeakQ" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shrink-0">🔊 ฟัง</button>',
+            '<div class="flex gap-1.5 shrink-0">',
+              '<button type="button" id="rcBtnSpeakQSlow" class="px-2 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-white" title="ฟังช้าๆ">🐢</button>',
+              '<button type="button" id="rcBtnSpeakQ" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">🔊 ฟัง</button>',
+            '</div>',
           '</div>',
 
-          '<div class="grid grid-cols-3 gap-2 text-[11px] font-bold">',
-            '<div class="bg-slate-900/80 rounded-lg px-2 py-1 flex justify-between"><span class="text-slate-400">ระยะทาง</span><span id="rcHudDist" class="text-cyan-300">0%</span></div>',
-            '<div class="bg-slate-900/80 rounded-lg px-2 py-1 flex justify-between"><span class="text-slate-400">เหรียญ</span><span id="rcHudCoins" class="text-amber-300">💰 0</span></div>',
-            '<div class="bg-slate-900/80 rounded-lg px-2 py-1 flex justify-between"><span class="text-slate-400">คะแนน</span><span id="rcHudScore" class="text-emerald-300">0</span></div>',
+          '<div class="grid grid-cols-4 gap-1.5 text-[11px] font-bold">',
+            '<div class="bg-slate-900/80 rounded-lg px-2 py-1 flex justify-between"><span class="text-slate-400">รอบ</span><span id="rcHudLap" class="text-amber-300">1/2</span></div>',
+            '<div class="bg-slate-900/80 rounded-lg px-2 py-1 flex justify-between"><span class="text-slate-400">ระยะ</span><span id="rcHudDist" class="text-cyan-300">0%</span></div>',
+            '<div class="bg-slate-900/80 rounded-lg px-2 py-1 flex justify-between"><span class="text-slate-400">เหรียญ</span><span id="rcHudCoins" class="text-amber-300">💰0</span></div>',
+            '<div class="bg-slate-900/80 rounded-lg px-2 py-1 flex justify-between"><span class="text-slate-400">แต้ม</span><span id="rcHudScore" class="text-emerald-300">0</span></div>',
           '</div>',
 
           '<div class="relative w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">',
@@ -388,6 +452,7 @@
             '<div class="bg-slate-900/85 rounded-xl p-2"><div class="text-[10px] text-slate-400">รางวัล</div><div id="rcResGold" class="font-extrabold text-yellow-300 text-sm pt-0.5">+0💰</div></div>',
           '</div>',
           '<div id="rcTwoPCompareBox" class="hidden rounded-xl bg-indigo-950/85 border border-cyan-400/50 p-3 text-xs space-y-1"></div>',
+          '<div id="rcPitStopBox" class="hidden rounded-2xl bg-slate-900/90 border border-cyan-400/40 p-3.5 text-left space-y-2"></div>',
           '<div class="grid grid-cols-2 gap-2 pt-1">',
             '<button type="button" id="rcResBtnPrimary" class="py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-sm">🏎️ แข่งอีกครั้ง</button>',
             '<button type="button" id="rcResBtnHub" class="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm">กลับสู่สนามแข่ง</button>',
@@ -432,13 +497,18 @@
       raceState.selectedDiff = e.target.value;
     });
 
+    document.getElementById('rcPaceSelect').addEventListener('change', (e) => {
+      saveReadingPace(e.target.value);
+      updatePaceHintUI();
+    });
+
     const bindSteer = (id, fn) => {
       const el = document.getElementById(id);
       el.addEventListener('pointerdown', (e) => { e.preventDefault(); fn(); });
     };
     bindSteer('rcBtnLeft', () => moveLane(-1));
     bindSteer('rcBtnRight', () => moveLane(1));
-    bindSteer('rcBtnNitro', () => activateManualNitro());
+    bindSteer('rcBtnNitro', () => handleCenterActionBtn());
 
     document.getElementById('rcCanvas').addEventListener('pointerdown', (e) => {
       if (!eng || !eng.running) return;
@@ -451,7 +521,13 @@
 
     document.getElementById('rcBtnSpeakQ').addEventListener('click', () => {
       if (eng && eng.activeGate && eng.activeGate.speakText) {
-        speakText(eng.activeGate.speakText, isKidMode ? 0.85 : 0.95);
+        speakText(eng.activeGate.speakText, isKidMode ? 0.88 : 0.96);
+      }
+    });
+
+    document.getElementById('rcBtnSpeakQSlow').addEventListener('click', () => {
+      if (eng && eng.activeGate && eng.activeGate.speakText) {
+        speakText(eng.activeGate.speakText, 0.68);
       }
     });
 
@@ -472,7 +548,7 @@
       if (!eng || !eng.running) return;
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); moveLane(-1); }
       else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); moveLane(1); }
-      else if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); activateManualNitro(); }
+      else if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); handleCenterActionBtn(); }
     });
   }
 
@@ -490,6 +566,10 @@
       raceState.challenges = res.data.challenges || [];
       raceState.championships = res.data.championships || [];
       raceState.members = res.data.members || [];
+      raceState.readingPace = getSavedReadingPace();
+      const paceSel = document.getElementById('rcPaceSelect');
+      if (paceSel) paceSel.value = raceState.readingPace;
+      updatePaceHintUI();
       renderHubBanner();
       switchRacingTab(defaultTab || raceState.activeTab || 'worlds');
     } catch (err) {
@@ -529,6 +609,12 @@
       }
     }
     return { cur, next };
+  }
+
+  function updatePaceHintUI() {
+    const p = READING_PACES[raceState.readingPace] || READING_PACES.SLOW;
+    const hint = document.getElementById('rcPaceHint');
+    if (hint) hint.textContent = '💡 ' + p.desc;
   }
 
   function renderHubBanner() {
@@ -1193,7 +1279,7 @@
 
     const cefrFilter = diffMode === 'AUTO' ? (isKidMode ? 'KIDS' : 'ALL') : diffMode;
     try {
-      const res = await apiCall('get_session_pack', { mode: 'vocab', limit: Math.max(8, count), cefrFilter });
+      const res = await apiCall('get_session_pack', { mode: 'vocab', limit: Math.max(12, count), cefrFilter });
       const items = (res.data && res.data.items) || [];
       if (items.length > 0) {
         return items.slice(0, count).map(it => {
@@ -1203,6 +1289,8 @@
             id: it.id,
             type: 'vocab',
             isMath: false,
+            word: it.word,
+            ipa: it.ipa || '',
             prompt: it.word + (it.pos ? ' (' + it.pos + ')' : ''),
             speakText: it.word,
             answer: it.meaning,
@@ -1213,28 +1301,36 @@
     } catch (e) {}
 
     const fb = [
-      { prompt: 'dinosaur', answer: 'ไดโนเสาร์', d: ['จรวด', 'ปราสาท'] },
-      { prompt: 'rocket', answer: 'จรวด', d: ['ภูเขา', 'มหาสมุทร'] },
-      { prompt: 'champion', answer: 'แชมเปียน', d: ['นักบิน', 'คุณหมอ'] },
-      { prompt: 'victory', answer: 'ชัยชนะ', d: ['ความเร็ว', 'ถนน'] },
-      { prompt: 'speed', answer: 'ความเร็ว', d: ['พวงมาลัย', 'สะพาน'] },
-      { prompt: 'turbo', answer: 'เทอร์โบ', d: ['หิมะ', 'ทะเล'] }
+      { prompt: 'dinosaur', ipa: '/ˈdaɪ.nə.sɔːr/', answer: 'ไดโนเสาร์', d: ['จรวด', 'ปราสาท'] },
+      { prompt: 'rocket', ipa: '/ˈrɒk.ɪt/', answer: 'จรวด', d: ['ภูเขา', 'มหาสมุทร'] },
+      { prompt: 'champion', ipa: '/ˈtʃæm.pi.ən/', answer: 'แชมเปียน', d: ['นักบิน', 'คุณหมอ'] },
+      { prompt: 'victory', ipa: '/ˈvɪk.tər.i/', answer: 'ชัยชนะ', d: ['ความเร็ว', 'ถนน'] },
+      { prompt: 'speed', ipa: '/spiːd/', answer: 'ความเร็ว', d: ['พวงมาลัย', 'สะพาน'] },
+      { prompt: 'treasure', ipa: '/ˈtreʒ.ər/', answer: 'สมบัติ', d: ['หิมะ', 'ทะเล'] },
+      { prompt: 'galaxy', ipa: '/ˈɡæl.ək.si/', answer: 'กาแล็กซี', d: ['สนามแข่ง', 'สายฟ้า'] },
+      { prompt: 'engine', ipa: '/ˈen.dʒɪn/', answer: 'เครื่องยนต์', d: ['ล้อรถ', 'ภูเขาไฟ'] },
+      { prompt: 'adventure', ipa: '/ədˈven.tʃər/', answer: 'การผจญภัย', d: ['การบ้าน', 'อาหารเย็น'] },
+      { prompt: 'planet', ipa: '/ˈplæn.ɪt/', answer: 'ดาวเคราะห์', d: ['ดวงจันทร์', 'เมฆฝน'] },
+      { prompt: 'shield', ipa: '/ʃiːld/', answer: 'โล่ป้องกัน', d: ['ดาบเหล็ก', 'คทาเวท'] },
+      { prompt: 'robot', ipa: '/ˈrəʊ.bɒt/', answer: 'หุ่นยนต์', d: ['มังกร', 'แม่มด'] }
     ];
     return shuffle(fb).slice(0, count).map((x, i) => ({
-      id: 'FB_' + i, isMath: true, prompt: x.prompt, speakText: x.prompt,
+      id: 'FB_' + i, isMath: false, word: x.prompt, ipa: x.ipa, prompt: x.prompt, speakText: x.prompt,
       answer: x.answer, options: shuffle([x.answer, ...x.d.slice(0, (optCount || 3) - 1)])
     }));
   }
 
-  // ==================== HYBRID RACING 60FPS HD ENGINE (v6.5) ====================
+  // ==================== HYBRID RACING 60FPS HD ENGINE (v6.6 LEARNING PACE) ====================
   async function startHybridRace(worldId, diffMode, carId, racerName) {
     preloadHdRacingAssets();
     const world = WORLDS.find(w => w.id === worldId) || WORLDS[0];
     const cid = CARS[carId] ? carId : 'solar_v12';
     const cust = getCarCustom(cid);
+    const pace = READING_PACES[raceState.readingPace] || READING_PACES.SLOW;
 
     setLoading(true, 'กำลังสตาร์ทเครื่องยนต์ที่ ' + world.short + '...');
-    const questions = await loadRacingQuestionBank(diffMode, 6, 3);
+    const baseQuestionCount = 9;
+    const questions = await loadRacingQuestionBank(diffMode, baseQuestionCount, 3);
     setLoading(false);
 
     showRacingPanel('arena');
@@ -1245,7 +1341,6 @@
     const speedFactor = 1 + (cust.engineLv - 1) * 0.045;
     const nitroPower = 1 + (cust.nitroLv - 1) * 0.12;
 
-    // Pre-populate roadside props for instant visual depth
     const initProps = [];
     for (let i = 0; i < 8; i++) {
       const d = (i + 0.5) / 8;
@@ -1256,6 +1351,7 @@
     eng = {
       running: true,
       world,
+      pace,
       carId: cid,
       racerName,
       cust,
@@ -1266,8 +1362,9 @@
       laneX: 1,
       tilt: 0,
       dist: 0,
-      finishDist: 5200,
-      rivalDist: 140,
+      finishDist: 9800,
+      lapAnnounced: 1,
+      rivalDist: 180,
       speed: 315,
       baseSpeed: 315 * speedFactor,
       nitroGauge: 25,
@@ -1287,6 +1384,9 @@
       qIndex: 0,
       correctCount: 0,
       totalAnswered: 0,
+      rematchIds: {},
+      rematchCount: 0,
+      vocabLog: {},
       srsResults: [],
       obstacles: [],
       pickups: [],
@@ -1295,20 +1395,34 @@
       snowflakes: Array.from({ length: 42 }, () => ({ x: Math.random(), y: Math.random(), r: 1.4 + Math.random() * 2.2, vx: -0.04 + Math.random() * 0.08, vy: 0.15 + Math.random() * 0.25 })),
       stars: Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random() * 0.44, r: 1 + Math.random() * 1.8 })),
       activeGate: null,
-      nextGateDist: 680,
-      gateInterval: 780,
+      nextGateDist: 660,
+      gateInterval: 860,
       spawnTimer: 0,
+      echoTimer: null,
+      postSpeakTimer: null,
+      lastBtnMode: '',
+      lastNitroRounded: -1,
       lastTs: performance.now()
     };
 
+    syncCenterActionButton();
     playRaceSfx('start');
-    showOverlayBanner('🚦 3... 2... 1... GO!!', 'bg-amber-400 text-slate-950');
+    showOverlayBanner('🚦 LAP 1 / 2 — 3... 2... 1... GO!!', 'bg-amber-400 text-slate-950', 1700);
     rafId = requestAnimationFrame(raceLoop);
+  }
+
+  function clearRaceTimers() {
+    if (!eng) return;
+    if (eng.echoTimer) { clearTimeout(eng.echoTimer); eng.echoTimer = null; }
+    if (eng.postSpeakTimer) { clearTimeout(eng.postSpeakTimer); eng.postSpeakTimer = null; }
   }
 
   function stopRaceEngine() {
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-    if (eng) eng.running = false;
+    if (eng) {
+      clearRaceTimers();
+      eng.running = false;
+    }
     eng = null;
   }
 
@@ -1317,7 +1431,6 @@
     const next = Math.max(0, Math.min(2, eng.targetLane + delta));
     if (next !== eng.targetLane) {
       eng.targetLane = next;
-      // Tire smoke burst on quick lane switch
       for (let i = 0; i < 6; i++) {
         eng.particles.push({
           x: 0, y: 0, laneBased: true, lane: eng.laneX,
@@ -1330,23 +1443,59 @@
     }
   }
 
+  function handleCenterActionBtn() {
+    if (!eng || !eng.running) return;
+    if (eng.activeGate) {
+      if (!eng.activeGate.dashing) {
+        eng.activeGate.dashing = true;
+        playRaceSfx('powerup');
+      }
+      return;
+    }
+    activateManualNitro();
+  }
+
   function activateManualNitro() {
     if (!eng || !eng.running || eng.nitroGauge < 50) return;
     eng.nitroGauge = Math.max(0, eng.nitroGauge - 50);
     eng.nitroTimer = Math.max(eng.nitroTimer, 2.3 * eng.nitroPower);
     eng.shakeTimer = 0.25;
     playRaceSfx('nitro');
-    showOverlayBanner('🔥 TURBO NITRO BOOST!!', 'bg-cyan-400 text-slate-950');
+    showOverlayBanner('🔥 TURBO NITRO BOOST!!', 'bg-cyan-400 text-slate-950', 1400);
   }
 
-  function showOverlayBanner(text, cls) {
+  function syncCenterActionButton() {
+    if (!eng) return;
+    const btn = document.getElementById('rcBtnNitro');
+    if (!btn) return;
+    const mode = eng.activeGate ? 'dash' : 'nitro';
+    const pct = Math.round(eng.nitroGauge);
+    if (mode === 'dash') {
+      if (eng.lastBtnMode !== 'dash') {
+        eng.lastBtnMode = 'dash';
+        btn.disabled = false;
+        btn.className = 'kid-bouncy-btn py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-amber-400 border-2 border-white font-extrabold text-sm text-slate-950 shadow-lg animate-pulse select-none';
+        btn.innerHTML = '⚡ พุ่งชนเลย!';
+      }
+    } else {
+      if (eng.lastBtnMode !== 'nitro' || eng.lastNitroRounded !== pct) {
+        eng.lastBtnMode = 'nitro';
+        eng.lastNitroRounded = pct;
+        btn.disabled = eng.nitroGauge < 50;
+        btn.className = 'kid-bouncy-btn py-4 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 disabled:opacity-40 border border-cyan-300/60 font-extrabold text-sm text-white select-none';
+        btn.innerHTML = '🔥 NITRO <span id="rcNitroPct">' + pct + '%</span>';
+      }
+    }
+  }
+
+  function showOverlayBanner(text, cls, durationMs) {
     const wrap = document.getElementById('rcOverlayFeedback');
     const badge = document.getElementById('rcOverlayBadge');
     badge.textContent = text;
-    badge.className = 'inline-block px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold shadow-2xl ' + cls;
+    badge.className = 'inline-block px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-extrabold shadow-2xl border border-white/30 ' + cls;
     wrap.classList.remove('hidden');
     clearTimeout(wrap._t);
-    wrap._t = setTimeout(() => wrap.classList.add('hidden'), 1400);
+    wrap._t = setTimeout(() => wrap.classList.add('hidden'), durationMs || 1500);
   }
 
   function raceLoop(ts) {
@@ -1362,18 +1511,57 @@
     }
   }
 
+  function recordVocabLog(q, isCorrect) {
+    const key = q.id || q.prompt;
+    if (!eng.vocabLog[key]) {
+      eng.vocabLog[key] = {
+        id: key,
+        word: q.word || q.prompt,
+        prompt: q.prompt,
+        ipa: q.ipa || '',
+        answer: q.answer,
+        speakText: q.speakText || '',
+        isMath: Boolean(q.isMath),
+        firstWrong: !isCorrect,
+        solvedOnRematch: false,
+        everCorrect: isCorrect,
+        attempts: 1
+      };
+    } else {
+      const rec = eng.vocabLog[key];
+      rec.attempts += 1;
+      if (isCorrect) {
+        rec.everCorrect = true;
+        if (rec.firstWrong) rec.solvedOnRematch = true;
+      }
+    }
+  }
+
   function updateRacePhysics(dt) {
     eng.elapsed += dt;
     if (eng.nitroTimer > 0) eng.nitroTimer = Math.max(0, eng.nitroTimer - dt);
     if (eng.slowTimer > 0) eng.slowTimer = Math.max(0, eng.slowTimer - dt);
     if (eng.shakeTimer > 0) eng.shakeTimer = Math.max(0, eng.shakeTimer - dt);
 
-    const targetSpd = eng.nitroTimer > 0
-      ? eng.baseSpeed * 1.65
-      : (eng.slowTimer > 0 ? eng.baseSpeed * 0.62 : eng.baseSpeed);
-    eng.speed += (targetSpd - eng.speed) * Math.min(1, dt * 6);
+    const pace = eng.pace || READING_PACES.SLOW;
+    const inBulletTime = Boolean(eng.activeGate && !eng.activeGate.dashing);
 
-    // Pseudo-3D gentle road curves (straighten out during Answer Gate for easy reading)
+    // Bullet Time slows down road & rival fairly while child reads!
+    let targetSpd;
+    if (eng.activeGate && eng.activeGate.dashing) {
+      targetSpd = eng.baseSpeed * 1.45;
+    } else if (inBulletTime) {
+      targetSpd = eng.baseSpeed * pace.roadFactor;
+    } else if (eng.nitroTimer > 0) {
+      targetSpd = eng.baseSpeed * 1.65;
+    } else if (eng.slowTimer > 0) {
+      targetSpd = eng.baseSpeed * 0.65;
+    } else {
+      targetSpd = eng.baseSpeed;
+    }
+    eng.speed += (targetSpd - eng.speed) * Math.min(1, dt * 7);
+
+    // Pseudo-3D road curves (straighten out during Answer Gate)
     eng.curveTimer -= dt;
     if (eng.activeGate) {
       eng.targetCurve = 0;
@@ -1389,55 +1577,84 @@
     eng.tilt = (eng.laneX - prevX) * 3.1;
     eng.lane = Math.round(eng.laneX);
 
-    // Smooth parallax shift for HD backdrop
     const desiredParallax = -eng.curve * 32 - (eng.laneX - 1) * 14;
     eng.parallaxX += (desiredParallax - eng.parallaxX) * Math.min(1, dt * 4);
 
+    // Distance & Fair Rival Pace (rival slows down during Bullet Time too!)
     eng.dist += eng.speed * dt * 0.34;
     eng.roadOffset = (eng.roadOffset + eng.speed * dt * 0.95) % 80;
     const pct = Math.min(1, eng.dist / eng.finishDist);
 
-    const rivalBase = eng.baseSpeed * eng.world.rivalSpeed * 0.315;
-    const rubber = pct > 0.72 ? (eng.dist > eng.rivalDist ? 1.06 : 0.95) : 1.0;
+    // Lap 2 Announcement at 50%
+    const curLap = pct >= 0.5 ? 2 : 1;
+    if (curLap === 2 && eng.lapAnnounced < 2) {
+      eng.lapAnnounced = 2;
+      playRaceSfx('start');
+      showOverlayBanner('🏁 LAP 2 / 2 — ครึ่งหลังแล้ว ลุยต่อเลย!', 'bg-cyan-400 text-slate-950', 1900);
+    }
+
+    const rivalScale = inBulletTime ? pace.roadFactor : 1.0;
+    const rivalBase = eng.baseSpeed * eng.world.rivalSpeed * 0.312 * rivalScale;
+    const rubber = pct > 0.80 ? (eng.dist > eng.rivalDist ? 1.05 : 0.94) : 1.0;
     eng.rivalDist += rivalBase * rubber * dt;
 
     const pill = document.getElementById('rcHudPhasePill');
-    if (pct >= 0.75) {
+    if (pct >= 0.82 && !eng.activeGate) {
       pill.textContent = '🔥 FINAL SPRINT!';
       pill.className = 'px-2 py-0.5 rounded-full bg-rose-600 text-white font-extrabold text-[10px] animate-pulse';
     } else if (eng.activeGate) {
-      pill.textContent = '🚦 ANSWER GATE';
+      pill.textContent = eng.activeGate.waiting ? '🛑 รอเลือกคำตอบ' : '🐢 BULLET TIME';
       pill.className = 'px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[10px]';
     } else {
-      pill.textContent = '🏎️ HIGHWAY CRUISE';
+      pill.textContent = '🏎️ LAP ' + curLap + '/2 CRUISE';
       pill.className = 'px-2 py-0.5 rounded-full bg-cyan-600/30 border border-cyan-400/50 text-cyan-200 font-bold text-[10px]';
     }
 
     // Spawn Answer Gate
-    if (!eng.activeGate && eng.qIndex < eng.questions.length && eng.dist >= eng.nextGateDist && pct < 0.94) {
+    if (!eng.activeGate && eng.qIndex < eng.questions.length && eng.dist >= eng.nextGateDist && pct < 0.93) {
       const q = eng.questions[eng.qIndex];
       eng.activeGate = {
         q,
         y: 0.04,
         options: q.options.slice(0, 3),
-        speakText: q.speakText
+        speakText: q.speakText,
+        dashing: false,
+        waiting: false
       };
       eng.obstacles = [];
+
+      const qNum = eng.qIndex + 1;
+      const qTot = eng.questions.length;
+      document.getElementById('rcQBadgeLabel').textContent = pace.pauseAtY > 0
+        ? ('🛑 ด่านคำถาม ' + qNum + '/' + qTot + ' • เลือกเลนแล้วกด ⚡ พุ่งชนเลย!')
+        : ('🐢 ด่านคำถาม ' + qNum + '/' + qTot + ' • เลือกเลนให้ตรง (หรือกด ⚡ พุ่งชนเลย!)');
+      document.getElementById('rcQRematchPill').classList.toggle('hidden', !q.isRematch);
       document.getElementById('rcQuestionText').textContent = q.prompt;
+      document.getElementById('rcQuestionIpa').textContent = q.ipa || '';
       document.getElementById('rcQuestionBanner').classList.remove('hidden');
-      if (q.speakText) speakText(q.speakText, isKidMode ? 0.85 : 0.95);
+
+      // Audio Immersion: Speak twice automatically (1st normal -> 2nd slow 0.70x)
+      clearRaceTimers();
+      if (q.speakText) {
+        speakText(q.speakText, isKidMode ? 0.88 : 0.96);
+        eng.echoTimer = setTimeout(() => {
+          if (eng && eng.running && eng.activeGate && eng.activeGate.q === q) {
+            speakText(q.speakText, 0.70);
+          }
+        }, 2200);
+      }
     }
 
-    // Spawn Pickups & Obstacles
+    // Spawn Pickups & Obstacles during Cruise
     if (!eng.activeGate && pct < 0.95) {
       eng.spawnTimer -= dt;
       if (eng.spawnTimer <= 0) {
-        eng.spawnTimer = 0.62;
+        eng.spawnTimer = 0.66;
         const lane = Math.floor(Math.random() * 3);
         const r = Math.random();
-        if (r < 0.35) {
+        if (r < 0.34) {
           eng.obstacles.push({ lane, y: 0.02, hit: false });
-        } else if (r < 0.80) {
+        } else if (r < 0.79) {
           eng.pickups.push({ lane, y: 0.02, kind: 'coin', taken: false });
         } else {
           eng.pickups.push({ lane, y: 0.02, kind: 'nitro', taken: false });
@@ -1447,7 +1664,6 @@
 
     const travelRate = (eng.speed / 320) * 0.44 * dt;
 
-    // Move roadside props
     eng.props.forEach(pr => {
       pr.y += travelRate * 1.15;
       if (pr.y > 1.06) {
@@ -1456,7 +1672,6 @@
       }
     });
 
-    // Move alpine snowflakes
     if (eng.world.id === 'alpine') {
       eng.snowflakes.forEach(sf => {
         sf.x = (sf.x + sf.vx * dt + 1) % 1;
@@ -1464,7 +1679,6 @@
       });
     }
 
-    // Update particles
     eng.particles.forEach(pt => {
       pt.x += pt.vx * dt * 60;
       pt.y += pt.vy * dt * 60;
@@ -1472,7 +1686,6 @@
     });
     eng.particles = eng.particles.filter(pt => pt.life > 0);
 
-    // Move pickups & collision
     eng.pickups.forEach(p => {
       p.y += travelRate;
       if (!p.taken && p.y >= 0.78 && p.y <= 0.94 && Math.abs(p.lane - eng.laneX) < 0.48) {
@@ -1490,7 +1703,6 @@
     });
     eng.pickups = eng.pickups.filter(p => !p.taken && p.y < 1.05);
 
-    // Move obstacles & collision
     eng.obstacles.forEach(ob => {
       ob.y += travelRate;
       if (!ob.hit && ob.y >= 0.80 && ob.y <= 0.94 && Math.abs(ob.lane - eng.laneX) < 0.42) {
@@ -1500,46 +1712,85 @@
           eng.shakeTimer = 0.15;
           playRaceSfx('coin');
         } else {
-          eng.slowTimer = 1.1;
-          eng.shakeTimer = 0.28;
+          eng.slowTimer = 1.0;
+          eng.shakeTimer = 0.25;
           eng.combo = 0;
           playRaceSfx('bump');
-          showOverlayBanner('💥 ชนกรวย! เบรกนิดหน่อย ซิ่งต่อ!', 'bg-rose-600 text-white');
+          showOverlayBanner('💥 ชนกรวย! เบรกนิดหน่อย ซิ่งต่อ!', 'bg-rose-600 text-white', 1200);
         }
       }
     });
     eng.obstacles = eng.obstacles.filter(ob => !ob.hit && ob.y < 1.05);
 
-    // Move Answer Gate
+    // Move Answer Gate (Bullet Time / Pause-Wait / Manual Dash)
     if (eng.activeGate) {
-      const gateRate = isKidMode ? 0.145 : 0.175;
-      eng.activeGate.y += gateRate * dt;
-      if (eng.activeGate.y >= 0.84) {
+      const g = eng.activeGate;
+      if (g.dashing) {
+        g.waiting = false;
+        g.y += 2.35 * dt;
+      } else if (pace.pauseAtY > 0 && g.y >= pace.pauseAtY) {
+        g.waiting = true;
+      } else {
+        g.y += pace.gateRate * dt;
+      }
+
+      if (g.y >= 0.84) {
+        clearRaceTimers();
         const chosenIdx = Math.max(0, Math.min(2, eng.lane));
-        const chosenText = eng.activeGate.options[chosenIdx];
-        const q = eng.activeGate.q;
+        const chosenText = g.options[chosenIdx];
+        const q = g.q;
         const isCorrect = String(chosenText) === String(q.answer);
+        const wordLabel = q.word || q.prompt;
 
         eng.totalAnswered++;
-        if (!q.isMath && q.id) {
+        recordVocabLog(q, isCorrect);
+        if (!q.isMath && q.id && !q.isRematch) {
           eng.srsResults.push({ id: q.id, type: 'vocab', isCorrect });
         }
 
         if (isCorrect) {
           eng.correctCount++;
           eng.combo++;
-          eng.score += 140 + eng.combo * 25;
+          const ptsGain = (q.isRematch ? 160 : 140) + eng.combo * 25;
+          eng.score += ptsGain;
           eng.nitroTimer = 2.6 * eng.nitroPower;
           eng.nitroGauge = Math.min(100, eng.nitroGauge + 35);
           eng.shakeTimer = 0.22;
           playRaceSfx('nitro');
-          showOverlayBanner('🔥 ถูกต้อง! NITRO BOOST!! (+' + (140 + eng.combo * 25) + ')', 'bg-emerald-500 text-slate-950');
+          const prefix = q.isRematch ? '🔁 แก้มือสำเร็จ! ' : '🔥 ถูกต้อง! ';
+          showOverlayBanner(prefix + wordLabel + ' = ' + q.answer + ' (+' + ptsGain + ')', 'bg-emerald-500 text-slate-950', 2800);
         } else {
           eng.combo = 0;
-          eng.slowTimer = 1.25;
-          eng.shakeTimer = 0.25;
+          eng.slowTimer = 1.1;
+          eng.shakeTimer = 0.24;
           playRaceSfx('bump');
-          showOverlayBanner('💡 เฉลย: ' + q.answer + ' (ซิ่งต่อได้เลย!)', 'bg-amber-500 text-slate-950');
+
+          // Instant Rematch: queue missed question back into this same race!
+          let rematchNote = '';
+          const qKey = q.id || q.prompt;
+          if (!q.isRematch && !eng.rematchIds[qKey] && eng.rematchCount < 3) {
+            eng.rematchIds[qKey] = true;
+            eng.rematchCount++;
+            const rematchQ = Object.assign({}, q, {
+              isRematch: true,
+              options: shuffle(q.options.slice())
+            });
+            const insertPos = Math.min(eng.questions.length, eng.qIndex + 3);
+            eng.questions.splice(insertPos, 0, rematchQ);
+            // Ensure track is long enough for all remaining questions + Final Sprint
+            const remAfter = eng.questions.length - (eng.qIndex + 1);
+            const neededDist = eng.dist + (remAfter + 1) * eng.gateInterval + 950;
+            if (neededDist > eng.finishDist) eng.finishDist = neededDist;
+            rematchNote = ' (เดี๋ยวมีรอบแก้มือ!)';
+          }
+          showOverlayBanner('💡 จำไว้นะ! ' + wordLabel + ' = ' + q.answer + rematchNote, 'bg-amber-400 text-slate-950', 2900);
+        }
+
+        // Echo Memory: pronounce English word again alongside the 2.8s reveal banner
+        if (q.speakText) {
+          eng.postSpeakTimer = setTimeout(() => {
+            if (eng && eng.running) speakText(q.speakText, 0.84);
+          }, 260);
         }
 
         eng.qIndex++;
@@ -1549,16 +1800,16 @@
       }
     }
 
+    document.getElementById('rcHudLap').textContent = curLap + '/2';
     document.getElementById('rcHudDist').textContent = Math.round(pct * 100) + '%';
-    document.getElementById('rcHudCoins').textContent = '💰 ' + eng.coins;
+    document.getElementById('rcHudCoins').textContent = '💰' + eng.coins;
     document.getElementById('rcHudScore').textContent = eng.score;
     document.getElementById('rcPlayerBar').style.width = Math.round(pct * 100) + '%';
     document.getElementById('rcRivalBar').style.width = Math.min(100, Math.round((eng.rivalDist / eng.finishDist) * 100)) + '%';
-    document.getElementById('rcNitroPct').textContent = Math.round(eng.nitroGauge) + '%';
-    document.getElementById('rcBtnNitro').disabled = eng.nitroGauge < 50;
+    syncCenterActionButton();
 
     if (eng.dist >= eng.finishDist) {
-      const won = eng.dist >= eng.rivalDist || eng.correctCount >= Math.ceil(eng.questions.length * 0.6);
+      const won = eng.dist >= eng.rivalDist || eng.correctCount >= Math.ceil(Math.max(1, eng.totalAnswered) * 0.55);
       completeHybridRace(won);
     }
   }
@@ -1785,52 +2036,87 @@
       ctx.restore();
     });
 
-    // 7. Draw Holographic 3-Lane Answer Gate
+    // 7. Draw Holographic 3-Lane Answer Gate (Multi-line readable + Target Arrow + Bullet Time Frame)
     if (eng.activeGate) {
       const g = eng.activeGate;
       const ptMid = project(1, g.y);
       const gateW = (ptMid.hw * 2) / 3;
-      const gateH = Math.max(32, 68 * ptMid.s);
+      const gateH = Math.max(40, 82 * ptMid.s);
+
+      // Subtle Bullet-Time Edge Glow
+      if (!g.dashing) {
+        ctx.save();
+        ctx.strokeStyle = g.waiting ? 'rgba(250, 204, 21, 0.72)' : 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, W - 8, H - 8);
+        ctx.restore();
+      }
 
       g.options.forEach((optText, laneIdx) => {
         const pt = project(laneIdx, g.y);
-        const gx = pt.x - gateW * 0.46;
+        const gx = pt.x - gateW * 0.47;
         const gy = pt.y - gateH;
-        const bw = gateW * 0.92;
+        const bw = gateW * 0.94;
         const isTargeted = eng.lane === laneIdx;
 
         ctx.save();
         ctx.shadowColor = isTargeted ? '#fde047' : '#38bdf8';
-        ctx.shadowBlur = isTargeted ? 18 : 10;
+        ctx.shadowBlur = isTargeted ? 22 : 10;
         const grad = ctx.createLinearGradient(gx, gy, gx, gy + gateH);
         if (isTargeted) {
-          grad.addColorStop(0, 'rgba(250, 204, 21, 0.95)');
-          grad.addColorStop(1, 'rgba(56, 189, 248, 0.92)');
+          grad.addColorStop(0, 'rgba(250, 204, 21, 0.96)');
+          grad.addColorStop(1, 'rgba(56, 189, 248, 0.95)');
         } else {
-          grad.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
-          grad.addColorStop(1, 'rgba(30, 41, 59, 0.88)');
+          grad.addColorStop(0, 'rgba(15, 23, 42, 0.94)');
+          grad.addColorStop(1, 'rgba(30, 41, 59, 0.90)');
         }
         ctx.fillStyle = grad;
         ctx.strokeStyle = isTargeted ? '#ffffff' : '#38bdf8';
-        ctx.lineWidth = isTargeted ? 3.5 : 2;
+        ctx.lineWidth = isTargeted ? 4 : 2;
         roundRect(ctx, gx, gy, bw, gateH, 12);
         ctx.fill();
         ctx.stroke();
         ctx.shadowBlur = 0;
 
+        // Glowing Target Arrow above selected lane
+        if (isTargeted) {
+          const arrowBob = Math.sin(eng.elapsed * 10) * 4;
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.moveTo(pt.x, gy - 4 + arrowBob);
+          ctx.lineTo(pt.x - 10 * ptMid.s, gy - 17 * ptMid.s + arrowBob);
+          ctx.lineTo(pt.x + 10 * ptMid.s, gy - 17 * ptMid.s + arrowBob);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Smart 1-or-2 line text wrapping so Thai meanings are 100% readable
+        const rawStr = String(optText || '').trim();
+        const fontSize = Math.max(12, Math.min(21, Math.round(18.5 * ptMid.s)));
         ctx.fillStyle = isTargeted ? '#0f172a' : '#ffffff';
-        ctx.font = '800 ' + Math.max(12, Math.min(22, Math.round(19 * ptMid.s))) + 'px Prompt, sans-serif';
+        ctx.font = '800 ' + fontSize + 'px Prompt, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const label = String(optText).length > 15 ? String(optText).slice(0, 14) + '…' : String(optText);
-        ctx.fillText(label, pt.x, gy + gateH / 2);
+
+        const maxChars = Math.max(9, Math.floor((bw - 14) / (fontSize * 0.62)));
+        if (rawStr.length <= maxChars) {
+          ctx.fillText(rawStr, pt.x, gy + gateH / 2);
+        } else {
+          let splitAt = rawStr.lastIndexOf(' ', maxChars);
+          if (splitAt < Math.floor(maxChars * 0.45)) splitAt = maxChars;
+          const line1 = rawStr.slice(0, splitAt).trim();
+          let line2 = rawStr.slice(splitAt).trim();
+          if (line2.length > maxChars) line2 = line2.slice(0, maxChars - 1) + '…';
+          ctx.fillText(line1, pt.x, gy + gateH * 0.35);
+          ctx.fillText(line2, pt.x, gy + gateH * 0.68);
+        }
         ctx.restore();
       });
     }
 
-    // 8. Draw Rival Supercar during Final Sprint (last 30%)
+    // 8. Draw Rival Supercar during Final Sprint (last 22% of Lap 2)
     const pct = eng.dist / eng.finishDist;
-    if (pct >= 0.70) {
+    if (pct >= 0.78) {
       const gap = (eng.rivalDist - eng.dist) / 280;
       const rivalDepth = Math.max(0.26, Math.min(0.95, 0.86 - gap * 0.45));
       const rivalLane = eng.targetLane === 2 ? 0 : 2;
@@ -2200,7 +2486,8 @@
       coins: eng.coins,
       correctCount: eng.correctCount,
       totalAnswered: eng.totalAnswered,
-      srsResults: eng.srsResults
+      srsResults: eng.srsResults,
+      vocabLog: Object.values(eng.vocabLog || {})
     };
     stopRaceEngine();
 
@@ -2218,6 +2505,7 @@
       document.getElementById('rcResPts').textContent = 'รอบ 1';
       document.getElementById('rcResGold').textContent = '💰 ' + snap.coins;
       document.getElementById('rcTwoPCompareBox').classList.add('hidden');
+      renderPitStopReview(snap.vocabLog);
 
       const btn = document.getElementById('rcResBtnPrimary');
       btn.textContent = '🏎️ ตาของ ' + twoP.p2Name + ' เริ่มซิ่ง!';
@@ -2249,6 +2537,7 @@
         '<div>🏎️ ' + escapeHtml(twoP.p1Name) + ': <b>' + twoP.p1Score + ' คะแนน</b></div>' +
         '<div>🏎️ ' + escapeHtml(twoP.p2Name) + ': <b>' + twoP.p2Score + ' คะแนน</b></div>';
 
+      renderPitStopReview(snap.vocabLog);
       announceWinnerVoice(winner, 'Family Two Player Cup');
       const btn = document.getElementById('rcResBtnPrimary');
       btn.textContent = '🔄 แข่งกันอีกรอบ!';
@@ -2307,6 +2596,7 @@
     document.getElementById('rcResAcc').textContent = snap.correctCount + '/' + snap.totalAnswered;
     document.getElementById('rcResPts').textContent = '+' + (resData ? resData.ptsGained : 50);
     document.getElementById('rcResGold').textContent = '+' + (resData ? resData.goldGained : snap.coins) + '💰';
+    renderPitStopReview(snap.vocabLog);
 
     const btn = document.getElementById('rcResBtnPrimary');
     btn.textContent = '🏎️ แข่งสนามนี้อีกรอบ';
@@ -2314,6 +2604,66 @@
       stopFireworks();
       startHybridRace(snap.world.id, raceState.selectedDiff, snap.carId, snap.racerName);
     };
+  }
+
+  function renderPitStopReview(vocabList) {
+    const box = document.getElementById('rcPitStopBox');
+    if (!box) return;
+    if (!Array.isArray(vocabList) || vocabList.length === 0) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+
+    // Sort: missed words first, then rematched words, then mastered words
+    const sorted = vocabList.slice().sort((a, b) => {
+      const rank = (x) => (!x.everCorrect ? 0 : (x.solvedOnRematch ? 1 : 2));
+      return rank(a) - rank(b);
+    });
+
+    box.classList.remove('hidden');
+    box.innerHTML =
+      '<div class="flex justify-between items-center gap-2">' +
+        '<span class="font-extrabold text-cyan-300 text-xs sm:text-sm">📚 Pit Stop — สรุปคำศัพท์ในสนามนี้ (' + sorted.length + ' คำ)</span>' +
+        '<span class="text-[10px] text-slate-400">แตะ 🔊 ฟังซ้ำได้</span>' +
+      '</div>' +
+      '<div id="rcPitStopList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>';
+
+    const listEl = box.querySelector('#rcPitStopList');
+    sorted.forEach(item => {
+      const isMissed = !item.everCorrect;
+      const isRematched = item.solvedOnRematch;
+      const statusBadge = isMissed
+        ? '<span class="px-1.5 py-0.5 rounded bg-rose-600/30 border border-rose-400/50 text-rose-200 text-[9px] font-bold">💡 ทบทวน</span>'
+        : (isRematched
+          ? '<span class="px-1.5 py-0.5 rounded bg-cyan-600/30 border border-cyan-400/50 text-cyan-200 text-[9px] font-bold">🔁 แก้มือสำเร็จ</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-emerald-600/30 border border-emerald-400/50 text-emerald-200 text-[9px] font-bold">✅ แม่นแล้ว</span>');
+
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-2 p-2 rounded-xl border text-xs ' +
+        (isMissed ? 'bg-rose-950/45 border-rose-500/45' : 'bg-slate-800/75 border-slate-700/80');
+      row.innerHTML =
+        '<div class="min-w-0 flex-1">' +
+          '<div class="flex items-center gap-1.5 flex-wrap">' +
+            '<span class="font-extrabold text-white text-sm">' + escapeHtml(item.word) + '</span>' +
+            (item.ipa ? '<span class="text-[10px] text-slate-400">' + escapeHtml(item.ipa) + '</span>' : '') +
+            statusBadge +
+          '</div>' +
+          '<div class="text-teal-300 font-semibold text-xs mt-0.5">' + escapeHtml(item.answer) + '</div>' +
+        '</div>' +
+        (item.speakText
+          ? '<div class="flex gap-1 shrink-0">' +
+              '<button type="button" class="rc-ps-slow px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs" title="ฟังช้าๆ">🐢</button>' +
+              '<button type="button" class="rc-ps-speak px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">🔊</button>' +
+            '</div>'
+          : '');
+
+      if (item.speakText) {
+        row.querySelector('.rc-ps-speak').addEventListener('click', () => speakText(item.speakText, 0.90));
+        row.querySelector('.rc-ps-slow').addEventListener('click', () => speakText(item.speakText, 0.68));
+      }
+      listEl.appendChild(row);
+    });
   }
 
   function announceWinnerVoice(racerName, worldShort) {
