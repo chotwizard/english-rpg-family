@@ -1,6 +1,6 @@
 /**
  * =====================================================================
- * BLOX3D MEGA OPEN WORLD ENGINE (blox3d.js v9.0 - Fullscreen & 6 Zones)
+ * BLOX3D MEGA OPEN WORLD ENGINE (blox3d.js v9.1 - Fullscreen Landscape & Multi-Touch Fix)
  * True 3D WebGL Roblox-Style Open World built with Three.js
  * Drop-in module for English RPG Mastery - Family Edition (GitHub Pages)
  *
@@ -990,16 +990,88 @@
     const st = document.createElement('style');
     st.id = 'blox3dStyles';
     st.textContent = [
+      '#b3dViewportWrap, #b3dViewportWrap * {',
+      '  -webkit-user-select: none;',
+      '  user-select: none;',
+      '  -webkit-touch-callout: none;',
+      '}',
+      '#b3dCanvasMount {',
+      '  position: absolute;',
+      '  inset: 0;',
+      '  width: 100%;',
+      '  height: 100%;',
+      '  z-index: 0;',
+      '  touch-action: none;',
+      '}',
+      '#b3dCanvasMount canvas {',
+      '  width: 100% !important;',
+      '  height: 100% !important;',
+      '  display: block;',
+      '  touch-action: none;',
+      '}',
       '.b3d-fullscreen-active {',
       '  position: fixed !important;',
-      '  inset: 0 !important;',
-      '  width: 100vw !important;',
-      '  height: 100vh !important;',
-      '  height: 100dvh !important;',
+      '  top: 0 !important;',
+      '  left: 0 !important;',
+      '  right: 0 !important;',
+      '  bottom: 0 !important;',
+      '  width: 100% !important;',
+      '  height: 100% !important;',
+      '  max-width: none !important;',
+      '  max-height: none !important;',
       '  z-index: 9999 !important;',
       '  border-radius: 0 !important;',
       '  border: none !important;',
       '  margin: 0 !important;',
+      '}',
+      '#b3dViewportWrap:fullscreen, #b3dViewportWrap:-webkit-full-screen {',
+      '  width: 100% !important;',
+      '  height: 100% !important;',
+      '  border-radius: 0 !important;',
+      '  border: none !important;',
+      '}',
+      '.b3d-touch-ctrl {',
+      '  touch-action: none !important;',
+      '  pointer-events: auto !important;',
+      '  -webkit-tap-highlight-color: transparent;',
+      '}',
+      '.b3d-joy-zone {',
+      '  left: max(18px, calc(env(safe-area-inset-left, 0px) + 14px));',
+      '  bottom: max(56px, calc(env(safe-area-inset-bottom, 0px) + 52px));',
+      '}',
+      '.b3d-act-zone {',
+      '  right: max(18px, calc(env(safe-area-inset-right, 0px) + 14px));',
+      '  bottom: max(56px, calc(env(safe-area-inset-bottom, 0px) + 52px));',
+      '}',
+      '.b3d-fullscreen-active .b3d-joy-zone {',
+      '  left: max(30px, calc(env(safe-area-inset-left, 0px) + 26px));',
+      '  bottom: max(54px, calc(env(safe-area-inset-bottom, 0px) + 50px));',
+      '}',
+      '.b3d-fullscreen-active .b3d-act-zone {',
+      '  right: max(30px, calc(env(safe-area-inset-right, 0px) + 26px));',
+      '  bottom: max(54px, calc(env(safe-area-inset-bottom, 0px) + 50px));',
+      '}',
+      '@media (orientation: landscape) and (max-height: 540px) {',
+      '  .b3d-fullscreen-active .b3d-joy-zone {',
+      '    left: max(36px, calc(env(safe-area-inset-left, 0px) + 32px));',
+      '    bottom: 48px;',
+      '  }',
+      '  .b3d-fullscreen-active .b3d-act-zone {',
+      '    right: max(36px, calc(env(safe-area-inset-right, 0px) + 32px));',
+      '    bottom: 48px;',
+      '  }',
+      '  .b3d-fullscreen-active #b3dTopHud {',
+      '    padding-left: max(24px, env(safe-area-inset-left, 0px));',
+      '    padding-right: max(24px, env(safe-area-inset-right, 0px));',
+      '  }',
+      '  .b3d-fullscreen-active #b3dBottomBar {',
+      '    left: max(24px, env(safe-area-inset-left, 0px)) !important;',
+      '    right: max(24px, env(safe-area-inset-right, 0px)) !important;',
+      '  }',
+      '}',
+      '.b3d-btn-pressed {',
+      '  transform: scale(0.88) !important;',
+      '  filter: brightness(1.22);',
       '}'
     ].join('\n');
     document.head.appendChild(st);
@@ -1019,7 +1091,7 @@
         '<div class="min-w-0">' +
           '<div class="flex items-center gap-1.5 flex-wrap">' +
             '<span class="font-extrabold text-white text-sm sm:text-base drop-shadow">🌍 Blox3D Mega Open World</span>' +
-            '<span class="px-1.5 py-0.5 text-[9px] font-black rounded-md bg-yellow-300 text-slate-950">v9.0 เต็มจอ + 6 โซน!</span>' +
+            '<span class="px-1.5 py-0.5 text-[9px] font-black rounded-md bg-yellow-300 text-slate-950">v9.1 เต็มจอแนวนอนลื่นปรื๊ด!</span>' +
           '</div>' +
           '<div class="text-xs text-cyan-50 truncate">ขับรถ 3D • ป่า 99 คืน • ขโมยไข่ • คาเฟ่ • หอคอย Obby • ตกปลา • บอส!</div>' +
         '</div>' +
@@ -1085,7 +1157,7 @@
         '<div id="b3dLabelsLayer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>',
 
         // TOP OVERLAY HUD: WARP PILLS + MISSION + FULLSCREEN TOGGLE
-        '<div class="absolute top-2 inset-x-2 z-10 space-y-1.5 pointer-events-none">',
+        '<div id="b3dTopHud" class="absolute top-2 inset-x-2 z-20 space-y-1.5 pointer-events-none">',
           '<div class="flex items-center justify-between gap-1.5">',
             // SCROLLABLE 6-ZONE WARP PILLS
             '<div class="flex gap-1 overflow-x-auto pointer-events-auto pb-0.5 max-w-[74%]">',
@@ -1125,22 +1197,24 @@
           '<span id="b3dBannerTxt" class="inline-block px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold shadow-2xl"></span>',
         '</div>',
 
-        // VIRTUAL JOYSTICK (BOTTOM LEFT)
-        '<div id="b3dJoyBase" class="absolute bottom-14 left-3.5 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-slate-950/45 border-2 border-white/40 flex items-center justify-center touch-none z-10">',
-          '<div id="b3dJoyKnob" class="w-11 h-11 rounded-full bg-white/85 shadow-xl pointer-events-none" style="transform:translate(0px,0px);"></div>',
+        // VIRTUAL JOYSTICK (BOTTOM LEFT - LARGE SAFE-AREA MULTI-TOUCH PAD)
+        '<div id="b3dJoyPad" class="b3d-joy-zone b3d-touch-ctrl absolute z-40 p-3 -m-3 flex items-center justify-center">',
+          '<div id="b3dJoyBase" class="b3d-touch-ctrl w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-slate-950/50 border-2 border-white/50 flex items-center justify-center shadow-xl">',
+            '<div id="b3dJoyKnob" class="w-11 h-11 rounded-full bg-white/90 shadow-xl pointer-events-none" style="transform:translate(0px,0px);"></div>',
+          '</div>',
         '</div>',
 
-        // RIGHT ACTION BUTTONS (CONTEXT + BOOST + JUMP)
-        '<div class="absolute bottom-14 right-3.5 flex flex-col items-end gap-2 z-10">',
-          '<button type="button" id="b3dCtxBtn" class="hidden px-3.5 py-2 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-400 border-2 border-white text-slate-950 font-black text-xs shadow-2xl animate-bounce">⚔️ แอ็กชัน!</button>',
-          '<div class="flex gap-2">',
-            '<button type="button" id="b3dBtnBoost" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-amber-500/90 active:scale-95 border-2 border-white text-slate-950 font-black text-[11px] shadow-xl flex flex-col items-center justify-center leading-tight">⚡<span>วิ่งไว</span></button>',
-            '<button type="button" id="b3dBtnJump" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-sky-500/90 active:scale-95 border-2 border-white text-white font-black text-[11px] shadow-xl flex flex-col items-center justify-center leading-tight">⬆️<span>กระโดด</span></button>',
+        // RIGHT ACTION BUTTONS (CONTEXT + BOOST + JUMP - MULTI-TOUCH SAFE-AREA)
+        '<div class="b3d-act-zone absolute z-40 flex flex-col items-end gap-2 pointer-events-none">',
+          '<button type="button" id="b3dCtxBtn" class="b3d-touch-ctrl hidden px-4 py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-400 border-2 border-white text-slate-950 font-black text-xs shadow-2xl animate-bounce">⚔️ แอ็กชัน!</button>',
+          '<div class="flex gap-3 pointer-events-none">',
+            '<button type="button" id="b3dBtnBoost" class="b3d-touch-ctrl w-16 h-16 rounded-full bg-amber-500/95 border-2 border-white text-slate-950 font-black text-xs shadow-2xl flex flex-col items-center justify-center leading-tight"><span class="pointer-events-none">⚡</span><span class="pointer-events-none">วิ่งไว</span></button>',
+            '<button type="button" id="b3dBtnJump" class="b3d-touch-ctrl w-16 h-16 rounded-full bg-sky-500/95 border-2 border-white text-white font-black text-xs shadow-2xl flex flex-col items-center justify-center leading-tight"><span class="pointer-events-none">⬆️</span><span class="pointer-events-none">กระโดด</span></button>',
           '</div>',
         '</div>',
 
         // BOTTOM ROBLOX HOTBAR INSIDE VIEWPORT (WORKS IN FULLSCREEN TOO!)
-        '<div class="absolute bottom-1.5 inset-x-2 z-10 flex items-center justify-between gap-1.5 bg-slate-950/80 backdrop-blur-sm border border-white/20 rounded-xl px-2 py-1 text-[10px]">',
+        '<div id="b3dBottomBar" class="absolute bottom-1.5 inset-x-2 z-20 flex items-center justify-between gap-1.5 bg-slate-950/80 backdrop-blur-sm border border-white/20 rounded-xl px-2 py-1 text-[10px]">',
           '<div class="flex items-center gap-1 overflow-x-auto">',
             '<div id="b3dHotCarry" class="px-2 py-1 rounded-lg bg-slate-800 border border-amber-400/50 text-amber-200 font-bold shrink-0">🎒 มือว่าง</div>',
             '<button type="button" id="b3dHotCar" class="px-2 py-1 rounded-lg bg-rose-700/90 hover:bg-rose-600 text-white font-bold shrink-0">🚗 เรียกรถ</button>',
@@ -1154,7 +1228,7 @@
         '</div>',
 
         // MODAL 1: BLOX FRUITS 3D BOSS QUIZ
-        '<div id="b3dBossOverlay" class="hidden absolute inset-x-2 bottom-12 bg-slate-950/94 backdrop-blur-md border-2 border-purple-400 rounded-2xl p-3 space-y-2 z-30 shadow-2xl">',
+        '<div id="b3dBossOverlay" class="hidden absolute inset-x-2 bottom-12 bg-slate-950/94 backdrop-blur-md border-2 border-purple-400 rounded-2xl p-3 space-y-2 z-50 shadow-2xl">',
           '<div class="flex justify-between items-center text-xs">',
             '<span class="font-extrabold text-amber-300">🍉 Blox Fruits 3D Battle • ตอบถูกปล่อยพลัง!</span>',
             '<button type="button" id="b3dBossClose" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">✕</button>',
@@ -1171,7 +1245,7 @@
         '</div>',
 
         // MODAL 2: FISHING CATCH ENGLISH QUIZ
-        '<div id="b3dFishOverlay" class="hidden absolute inset-x-3 bottom-14 bg-slate-950/94 backdrop-blur-md border-2 border-cyan-400 rounded-2xl p-3 space-y-2 z-30 shadow-2xl text-center">',
+        '<div id="b3dFishOverlay" class="hidden absolute inset-x-3 bottom-14 bg-slate-950/94 backdrop-blur-md border-2 border-cyan-400 rounded-2xl p-3 space-y-2 z-50 shadow-2xl text-center">',
           '<div class="flex justify-between items-center text-xs">',
             '<span id="b3dFishRarity" class="font-black text-yellow-300">🎣 ตกได้แล้ว!</span>',
             '<button type="button" id="b3dFishClose" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">✕</button>',
@@ -1182,7 +1256,7 @@
         '</div>',
 
         // MODAL 3: PET BARN SELECTOR
-        '<div id="b3dPetOverlay" class="hidden absolute inset-x-3 bottom-14 bg-slate-950/94 backdrop-blur-md border-2 border-pink-400 rounded-2xl p-3 space-y-2.5 z-30 shadow-2xl">',
+        '<div id="b3dPetOverlay" class="hidden absolute inset-x-3 bottom-14 bg-slate-950/94 backdrop-blur-md border-2 border-pink-400 rounded-2xl p-3 space-y-2.5 z-50 shadow-2xl">',
           '<div class="flex justify-between items-center text-xs">',
             '<span class="font-extrabold text-pink-300">🐾 โรงนาเปลี่ยนสัตว์เลี้ยง 3D (Pet Barn)</span>',
             '<button type="button" id="b3dPetClose" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">✕</button>',
@@ -1234,9 +1308,33 @@
     document.getElementById('b3dCamLeft').addEventListener('click', () => { if (w3d) w3d.camYaw -= 0.5; });
     document.getElementById('b3dCamRight').addEventListener('click', () => { if (w3d) w3d.camYaw += 0.5; });
 
-    document.getElementById('b3dBtnJump').addEventListener('pointerdown', (e) => { e.preventDefault(); triggerJump3d(); });
-    document.getElementById('b3dBtnBoost').addEventListener('pointerdown', (e) => { e.preventDefault(); triggerBoost3d(); });
-    document.getElementById('b3dCtxBtn').addEventListener('click', () => handleContextAction3d());
+    const bindGameActionBtn = (id, fn) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      let lastFire = 0;
+      const fire = (e) => {
+        if (e && e.cancelable) e.preventDefault();
+        if (e) e.stopPropagation();
+        const now = performance.now();
+        if (now - lastFire < 130) return;
+        lastFire = now;
+        el.classList.add('b3d-btn-pressed');
+        setTimeout(() => el.classList.remove('b3d-btn-pressed'), 140);
+        fn();
+      };
+      el.addEventListener('touchstart', fire, { passive: false });
+      el.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') return;
+        fire(e);
+      });
+      el.addEventListener('click', (e) => {
+        if (performance.now() - lastFire < 350) return;
+        fire(e);
+      });
+    };
+    bindGameActionBtn('b3dBtnJump', () => triggerJump3d());
+    bindGameActionBtn('b3dBtnBoost', () => triggerBoost3d());
+    bindGameActionBtn('b3dCtxBtn', () => handleContextAction3d());
 
     document.getElementById('b3dBossClose').addEventListener('click', () => {
       document.getElementById('b3dBossOverlay').classList.add('hidden');
@@ -1260,15 +1358,27 @@
   // ==================== HYBRID FULLSCREEN (DESKTOP + ANDROID + IOS SAFARI) ====================
   function resize3dViewport() {
     if (!w3d) return;
+    const wrap = document.getElementById('b3dViewportWrap');
     const mount = document.getElementById('b3dCanvasMount');
-    if (!mount) return;
-    const nw = mount.clientWidth || window.innerWidth;
-    const nh = mount.clientHeight || window.innerHeight;
+    if (!mount || !wrap) return;
+    let nw = wrap.clientWidth || mount.clientWidth || window.innerWidth;
+    let nh = wrap.clientHeight || mount.clientHeight || window.innerHeight;
+    if (isFullscreen3d && window.visualViewport) {
+      nw = Math.round(window.visualViewport.width || nw);
+      nh = Math.round(window.visualViewport.height || nh);
+    }
     if (nw > 0 && nh > 0) {
       w3d.camera.aspect = nw / nh;
       w3d.camera.updateProjectionMatrix();
-      w3d.renderer.setSize(nw, nh);
+      w3d.renderer.setSize(nw, nh, false);
     }
+  }
+
+  function scheduleResize3d() {
+    resize3dViewport();
+    setTimeout(resize3dViewport, 120);
+    setTimeout(resize3dViewport, 320);
+    setTimeout(resize3dViewport, 600);
   }
 
   function updateFsButtons3d() {
@@ -1295,8 +1405,7 @@
       else if (wrap.webkitRequestFullscreen) wrap.webkitRequestFullscreen();
     } catch (e) {}
     updateFsButtons3d();
-    resize3dViewport();
-    setTimeout(resize3dViewport, 150);
+    scheduleResize3d();
   }
 
   function exitFullscreen3d() {
@@ -1309,8 +1418,7 @@
       else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
     } catch (e) {}
     updateFsButtons3d();
-    resize3dViewport();
-    setTimeout(resize3dViewport, 150);
+    scheduleResize3d();
   }
 
   function syncNativeFsState3d() {
@@ -1322,9 +1430,9 @@
       document.body.style.overflow = '';
       isFullscreen3d = false;
       updateFsButtons3d();
-      setTimeout(resize3dViewport, 100);
+      scheduleResize3d();
     } else if (fsEl) {
-      setTimeout(resize3dViewport, 120);
+      scheduleResize3d();
     }
   }
 
@@ -1347,50 +1455,112 @@
   }
 
   function bindTouchJoystickAndCamera() {
+    const pad = document.getElementById('b3dJoyPad');
     const base = document.getElementById('b3dJoyBase');
     const knob = document.getElementById('b3dJoyKnob');
     const mount = document.getElementById('b3dCanvasMount');
 
-    base.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      joy3d.active = true; joy3d.id = e.pointerId;
-      base.setPointerCapture(e.pointerId);
-      updateJoyPos(e);
-    });
-    base.addEventListener('pointermove', (e) => {
-      if (joy3d.active && e.pointerId === joy3d.id) updateJoyPos(e);
-    });
-    const endJoy = (e) => {
-      if (e.pointerId !== joy3d.id) return;
-      joy3d.active = false; joy3d.id = null; joy3d.dx = 0; joy3d.dy = 0;
-      knob.style.transform = 'translate(0px,0px)';
-    };
-    base.addEventListener('pointerup', endJoy);
-    base.addEventListener('pointercancel', endJoy);
-
-    function updateJoyPos(e) {
+    function updateJoyClientXY(clientX, clientY) {
       const rect = base.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
-      const maxR = rect.width * 0.36;
-      let dx = e.clientX - cx, dy = e.clientY - cy;
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = Math.max(24, rect.width * 0.38);
+      let dx = clientX - cx;
+      let dy = clientY - cy;
       const dist = Math.hypot(dx, dy);
-      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
       knob.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
-      joy3d.dx = dx / maxR; joy3d.dy = dy / maxR;
+      joy3d.dx = dx / maxR;
+      joy3d.dy = dy / maxR;
     }
 
-    mount.addEventListener('pointerdown', (e) => {
-      orbit3d.active = true; orbit3d.id = e.pointerId; orbit3d.lastX = e.clientX;
+    function resetJoy() {
+      joy3d.active = false;
+      joy3d.id = null;
+      joy3d.dx = 0;
+      joy3d.dy = 0;
+      knob.style.transform = 'translate(0px,0px)';
+    }
+
+    // ---- NATIVE MULTI-TOUCH FOR MOBILE / TABLET (Left thumb Joystick + Right thumb Jump/Boost/Camera independently!) ----
+    pad.addEventListener('touchstart', (e) => {
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+      if (joy3d.active) return;
+      const t = e.changedTouches[0];
+      if (!t) return;
+      joy3d.active = true;
+      joy3d.id = t.identifier;
+      updateJoyClientXY(t.clientX, t.clientY);
+    }, { passive: false });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!w3d || !w3d.running) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (joy3d.active && t.identifier === joy3d.id) {
+          if (e.cancelable) e.preventDefault();
+          updateJoyClientXY(t.clientX, t.clientY);
+        } else if (orbit3d.active && t.identifier === orbit3d.id) {
+          const deltaX = t.clientX - orbit3d.lastX;
+          orbit3d.lastX = t.clientX;
+          w3d.camYaw -= deltaX * 0.0085;
+        }
+      }
+    }, { passive: false });
+
+    const onTouchEndAny = (e) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (joy3d.active && t.identifier === joy3d.id) resetJoy();
+        if (orbit3d.active && t.identifier === orbit3d.id) {
+          orbit3d.active = false;
+          orbit3d.id = null;
+        }
+      }
+    };
+    window.addEventListener('touchend', onTouchEndAny, { passive: true });
+    window.addEventListener('touchcancel', onTouchEndAny, { passive: true });
+
+    mount.addEventListener('touchstart', (e) => {
+      if (!w3d || !w3d.running) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (!orbit3d.active && (!joy3d.active || t.identifier !== joy3d.id)) {
+          orbit3d.active = true;
+          orbit3d.id = t.identifier;
+          orbit3d.lastX = t.clientX;
+          break;
+        }
+      }
+    }, { passive: true });
+
+    // ---- MOUSE / PEN FALLBACK FOR DESKTOP ----
+    pad.addEventListener('mousedown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      joy3d.active = true; joy3d.id = 'mouse';
+      updateJoyClientXY(e.clientX, e.clientY);
     });
-    window.addEventListener('pointermove', (e) => {
-      if (!orbit3d.active || e.pointerId !== orbit3d.id || !w3d) return;
-      const deltaX = e.clientX - orbit3d.lastX;
-      orbit3d.lastX = e.clientX;
-      w3d.camYaw -= deltaX * 0.0085;
+    mount.addEventListener('mousedown', (e) => {
+      orbit3d.active = true; orbit3d.id = 'mouse'; orbit3d.lastX = e.clientX;
     });
-    const endOrb = (e) => { if (e.pointerId === orbit3d.id) { orbit3d.active = false; orbit3d.id = null; } };
-    window.addEventListener('pointerup', endOrb);
-    window.addEventListener('pointercancel', endOrb);
+    window.addEventListener('mousemove', (e) => {
+      if (!w3d || !w3d.running) return;
+      if (joy3d.active && joy3d.id === 'mouse') {
+        updateJoyClientXY(e.clientX, e.clientY);
+      } else if (orbit3d.active && orbit3d.id === 'mouse') {
+        const deltaX = e.clientX - orbit3d.lastX;
+        orbit3d.lastX = e.clientX;
+        w3d.camYaw -= deltaX * 0.0085;
+      }
+    });
+    window.addEventListener('mouseup', () => {
+      if (joy3d.id === 'mouse') resetJoy();
+      if (orbit3d.id === 'mouse') { orbit3d.active = false; orbit3d.id = null; }
+    });
   }
 
   function triggerJump3d() {
@@ -1561,7 +1731,7 @@
     const H = mount.clientHeight || 490;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(W, H);
+    renderer.setSize(W, H, false);
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1578,8 +1748,10 @@
     pet.position.set(-2.2, 1.5, 5.5);
     built.scene.add(pet);
 
-    const onResize = () => resize3dViewport();
+    const onResize = () => scheduleResize3d();
     window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
 
     w3d = {
       running: true,
@@ -1625,7 +1797,11 @@
     if (!w3d) return;
     w3d.running = false;
     if (w3d.rafId) cancelAnimationFrame(w3d.rafId);
-    if (w3d.onResize) window.removeEventListener('resize', w3d.onResize);
+    if (w3d.onResize) {
+      window.removeEventListener('resize', w3d.onResize);
+      window.removeEventListener('orientationchange', w3d.onResize);
+      if (window.visualViewport) window.visualViewport.removeEventListener('resize', w3d.onResize);
+    }
     try { w3d.renderer.dispose(); } catch (e) {}
     const mount = document.getElementById('b3dCanvasMount'); if (mount) mount.innerHTML = '';
     const labels = document.getElementById('b3dLabelsLayer'); if (labels) labels.innerHTML = '';
