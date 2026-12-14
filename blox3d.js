@@ -1,6 +1,6 @@
 /**
  * =====================================================================
- * BLOX3D MEGA OPEN WORLD ENGINE (blox3d.js v9.1 - Fullscreen Landscape & Multi-Touch Fix)
+ * BLOX3D MEGA OPEN WORLD ENGINE (blox3d.js v9.2 - iPhone Landscape Viewport & Camera Framing Fix)
  * True 3D WebGL Roblox-Style Open World built with Three.js
  * Drop-in module for English RPG Mastery - Family Edition (GitHub Pages)
  *
@@ -990,6 +990,16 @@
     const st = document.createElement('style');
     st.id = 'blox3dStyles';
     st.textContent = [
+      '#b3dViewportWrap {',
+      '  height: 490px;',
+      '}',
+      '@media (orientation: landscape) and (max-height: 540px) {',
+      '  #b3dViewportWrap:not(.b3d-fullscreen-active) {',
+      '    height: calc(100dvh - 74px) !important;',
+      '    min-height: 230px !important;',
+      '    max-height: 420px !important;',
+      '  }',
+      '}',
       '#b3dViewportWrap, #b3dViewportWrap * {',
       '  -webkit-user-select: none;',
       '  user-select: none;',
@@ -1052,13 +1062,36 @@
       '  bottom: max(54px, calc(env(safe-area-inset-bottom, 0px) + 50px));',
       '}',
       '@media (orientation: landscape) and (max-height: 540px) {',
+      '  #b3dTopHud {',
+      '    top: 4px !important;',
+      '    gap: 2px !important;',
+      '  }',
+      '  #b3dTopHud .b3d-warp {',
+      '    padding: 2px 6px !important;',
+      '    font-size: 9px !important;',
+      '  }',
+      '  #b3dMissionBar {',
+      '    padding: 3px 8px !important;',
+      '  }',
+      '  #b3dBottomBar {',
+      '    bottom: 4px !important;',
+      '    padding: 2px 6px !important;',
+      '  }',
+      '  .b3d-joy-zone {',
+      '    left: max(28px, calc(env(safe-area-inset-left, 0px) + 22px));',
+      '    bottom: 44px;',
+      '  }',
+      '  .b3d-act-zone {',
+      '    right: max(28px, calc(env(safe-area-inset-right, 0px) + 22px));',
+      '    bottom: 44px;',
+      '  }',
       '  .b3d-fullscreen-active .b3d-joy-zone {',
       '    left: max(36px, calc(env(safe-area-inset-left, 0px) + 32px));',
-      '    bottom: 48px;',
+      '    bottom: 44px;',
       '  }',
       '  .b3d-fullscreen-active .b3d-act-zone {',
       '    right: max(36px, calc(env(safe-area-inset-right, 0px) + 32px));',
-      '    bottom: 48px;',
+      '    bottom: 44px;',
       '  }',
       '  .b3d-fullscreen-active #b3dTopHud {',
       '    padding-left: max(24px, env(safe-area-inset-left, 0px));',
@@ -1091,7 +1124,7 @@
         '<div class="min-w-0">' +
           '<div class="flex items-center gap-1.5 flex-wrap">' +
             '<span class="font-extrabold text-white text-sm sm:text-base drop-shadow">🌍 Blox3D Mega Open World</span>' +
-            '<span class="px-1.5 py-0.5 text-[9px] font-black rounded-md bg-yellow-300 text-slate-950">v9.1 เต็มจอแนวนอนลื่นปรื๊ด!</span>' +
+            '<span class="px-1.5 py-0.5 text-[9px] font-black rounded-md bg-yellow-300 text-slate-950">v9.2 เต็มจอ iPhone/Android/PC!</span>' +
           '</div>' +
           '<div class="text-xs text-cyan-50 truncate">ขับรถ 3D • ป่า 99 คืน • ขโมยไข่ • คาเฟ่ • หอคอย Obby • ตกปลา • บอส!</div>' +
         '</div>' +
@@ -1152,7 +1185,7 @@
       '</div>',
 
       // 3D VIEWPORT CONTAINER (EVERY IN-GAME HUD LIVES INSIDE HERE SO FULLSCREEN HAS 100% FEATURES!)
-      '<div id="b3dViewportWrap" class="relative rounded-2xl overflow-hidden border-2 border-sky-400/60 bg-slate-950 select-none touch-none" style="height:490px;">',
+      '<div id="b3dViewportWrap" class="relative rounded-2xl overflow-hidden border-2 border-sky-400/60 bg-slate-950 select-none touch-none">',
         '<div id="b3dCanvasMount" class="w-full h-full"></div>',
         '<div id="b3dLabelsLayer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>',
 
@@ -1177,7 +1210,7 @@
           '</div>',
 
           // ACTIVE MISSION BAR + PET BUDDY QUEST PILL
-          '<div class="flex items-center justify-between gap-2 bg-slate-950/75 backdrop-blur-sm border border-yellow-300/50 rounded-xl px-2.5 py-1.5 pointer-events-auto shadow">',
+          '<div id="b3dMissionBar" class="flex items-center justify-between gap-2 bg-slate-950/75 backdrop-blur-sm border border-yellow-300/50 rounded-xl px-2.5 py-1.5 pointer-events-auto shadow">',
             '<div class="min-w-0 flex-1">',
               '<div class="flex items-center gap-1.5 flex-wrap">',
                 '<span id="b3dMissionTag" class="text-[9px] font-black text-amber-300">🎯 MISSION</span>',
@@ -1356,29 +1389,73 @@
   }
 
   // ==================== HYBRID FULLSCREEN (DESKTOP + ANDROID + IOS SAFARI) ====================
+  let savedScrollY3d = 0;
+
+  function clearFsInlineBox3d(wrap) {
+    if (!wrap) return;
+    wrap.style.left = '';
+    wrap.style.top = '';
+    wrap.style.width = '';
+    wrap.style.height = '';
+    wrap.style.right = '';
+    wrap.style.bottom = '';
+  }
+
+  function syncFsVisualBox3d() {
+    const wrap = document.getElementById('b3dViewportWrap');
+    if (!wrap) return;
+    const isNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (isFullscreen3d && !isNativeFs) {
+      // iPhone Safari fallback: lock exact box to visualViewport so Safari's bars & rotation NEVER cut off bottom half!
+      const vv = window.visualViewport;
+      const vw = Math.round((vv && vv.width) ? vv.width : window.innerWidth);
+      const vh = Math.round((vv && vv.height) ? vv.height : window.innerHeight);
+      const vTop = Math.round((vv && typeof vv.offsetTop === 'number') ? vv.offsetTop : 0);
+      const vLeft = Math.round((vv && typeof vv.offsetLeft === 'number') ? vv.offsetLeft : 0);
+      wrap.style.setProperty('left', vLeft + 'px', 'important');
+      wrap.style.setProperty('top', vTop + 'px', 'important');
+      wrap.style.setProperty('width', vw + 'px', 'important');
+      wrap.style.setProperty('height', vh + 'px', 'important');
+      wrap.style.setProperty('right', 'auto', 'important');
+      wrap.style.setProperty('bottom', 'auto', 'important');
+    } else if (!isFullscreen3d) {
+      clearFsInlineBox3d(wrap);
+    } else {
+      // Native fullscreen (Desktop / Android Chrome)
+      clearFsInlineBox3d(wrap);
+    }
+  }
+
   function resize3dViewport() {
     if (!w3d) return;
+    syncFsVisualBox3d();
     const wrap = document.getElementById('b3dViewportWrap');
     const mount = document.getElementById('b3dCanvasMount');
     if (!mount || !wrap) return;
-    let nw = wrap.clientWidth || mount.clientWidth || window.innerWidth;
-    let nh = wrap.clientHeight || mount.clientHeight || window.innerHeight;
-    if (isFullscreen3d && window.visualViewport) {
-      nw = Math.round(window.visualViewport.width || nw);
-      nh = Math.round(window.visualViewport.height || nh);
-    }
+    const rect = wrap.getBoundingClientRect();
+    let nw = Math.round(rect.width || wrap.clientWidth || mount.clientWidth || window.innerWidth);
+    let nh = Math.round(rect.height || wrap.clientHeight || mount.clientHeight || window.innerHeight);
     if (nw > 0 && nh > 0) {
-      w3d.camera.aspect = nw / nh;
-      w3d.camera.updateProjectionMatrix();
-      w3d.renderer.setSize(nw, nh, false);
+      const isShortLandscape = (nw > nh * 1.35) && (nh < 520);
+      const targetFov = isShortLandscape ? 65 : 58;
+      if (w3d.camera.fov !== targetFov || w3d.lastW !== nw || w3d.lastH !== nh) {
+        w3d.lastW = nw;
+        w3d.lastH = nh;
+        w3d.isShortLandscape = isShortLandscape;
+        w3d.camera.fov = targetFov;
+        w3d.camera.aspect = nw / nh;
+        w3d.camera.updateProjectionMatrix();
+        w3d.renderer.setSize(nw, nh, false);
+      }
     }
   }
 
   function scheduleResize3d() {
     resize3dViewport();
-    setTimeout(resize3dViewport, 120);
-    setTimeout(resize3dViewport, 320);
-    setTimeout(resize3dViewport, 600);
+    setTimeout(resize3dViewport, 100);
+    setTimeout(resize3dViewport, 280);
+    setTimeout(resize3dViewport, 550);
+    setTimeout(resize3dViewport, 900);
   }
 
   function updateFsButtons3d() {
@@ -1397,9 +1474,11 @@
   function enterFullscreen3d() {
     const wrap = document.getElementById('b3dViewportWrap');
     if (!wrap) return;
+    savedScrollY3d = window.scrollY || 0;
     isFullscreen3d = true;
     wrap.classList.add('b3d-fullscreen-active');
     document.body.style.overflow = 'hidden';
+    try { window.scrollTo(0, 0); } catch (e) {}
     try {
       if (wrap.requestFullscreen) wrap.requestFullscreen().catch(() => {});
       else if (wrap.webkitRequestFullscreen) wrap.webkitRequestFullscreen();
@@ -1411,12 +1490,16 @@
   function exitFullscreen3d() {
     const wrap = document.getElementById('b3dViewportWrap');
     isFullscreen3d = false;
-    if (wrap) wrap.classList.remove('b3d-fullscreen-active');
+    if (wrap) {
+      wrap.classList.remove('b3d-fullscreen-active');
+      clearFsInlineBox3d(wrap);
+    }
     document.body.style.overflow = '';
     try {
       if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
       else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
     } catch (e) {}
+    try { window.scrollTo(0, savedScrollY3d || 0); } catch (e) {}
     updateFsButtons3d();
     scheduleResize3d();
   }
@@ -1424,9 +1507,11 @@
   function syncNativeFsState3d() {
     const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
     if (!fsEl && isFullscreen3d) {
-      // User pressed ESC in native fullscreen -> also remove CSS fullscreen overlay
       const wrap = document.getElementById('b3dViewportWrap');
-      if (wrap) wrap.classList.remove('b3d-fullscreen-active');
+      if (wrap) {
+        wrap.classList.remove('b3d-fullscreen-active');
+        clearFsInlineBox3d(wrap);
+      }
       document.body.style.overflow = '';
       isFullscreen3d = false;
       updateFsButtons3d();
@@ -1751,7 +1836,10 @@
     const onResize = () => scheduleResize3d();
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', onResize);
-    if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', onResize);
+      window.visualViewport.addEventListener('scroll', onResize);
+    }
 
     w3d = {
       running: true,
@@ -1767,6 +1855,7 @@
       avatar, pet,
       inCar: false,
       camYaw: 0, physY: 0.25, vy: 0, onGround: true, boostTimer: 0, walkCycle: 0, elapsed: 0,
+      lastW: 0, lastH: 0, isShortLandscape: false, resizeTick: 0,
       activeZone: 'plaza',
       ctxAction: null,
       carried: null,
@@ -1788,6 +1877,7 @@
     assignNewPetQuest3d();
     updateHudStats3d();
     warpToZone3d('plaza');
+    scheduleResize3d();
 
     w3d.rafId = requestAnimationFrame(loop3d);
   }
@@ -1800,7 +1890,10 @@
     if (w3d.onResize) {
       window.removeEventListener('resize', w3d.onResize);
       window.removeEventListener('orientationchange', w3d.onResize);
-      if (window.visualViewport) window.visualViewport.removeEventListener('resize', w3d.onResize);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', w3d.onResize);
+        window.visualViewport.removeEventListener('scroll', w3d.onResize);
+      }
     }
     try { w3d.renderer.dispose(); } catch (e) {}
     const mount = document.getElementById('b3dCanvasMount'); if (mount) mount.innerHTML = '';
@@ -2204,6 +2297,8 @@
     w3d.lastTs = ts;
     w3d.elapsed += dt;
 
+    w3d.resizeTick = (w3d.resizeTick + 1) % 12;
+    if (w3d.resizeTick === 0) resize3dViewport();
     updateMegaWorld3d(dt);
     updateFloatingLabels3d();
     w3d.renderer.render(w3d.scene, w3d.camera);
@@ -2333,15 +2428,17 @@
       w3d.pet.userData.bodyMat.color.setHSL((w3d.elapsed * 0.2) % 1, 0.78, 0.7);
     }
 
-    // 4. Third-Person Chase Camera
-    const camDist = w3d.inCar ? 13.5 : 11.5;
-    const camH = w3d.inCar ? 6.6 : 6.0;
+    // 4. Third-Person Chase Camera (auto-adapts framing for short iPhone landscape so full body stays centered!)
+    const shortLand = !!w3d.isShortLandscape;
+    const camDist = w3d.inCar ? (shortLand ? 15.2 : 13.5) : (shortLand ? 13.2 : 11.5);
+    const camH = w3d.inCar ? (shortLand ? 5.6 : 6.6) : (shortLand ? 4.9 : 6.0);
+    const lookY = shortLand ? 1.55 : 2.1;
     const tCamX = px + Math.sin(w3d.camYaw) * camDist;
     const tCamZ = pz + Math.cos(w3d.camYaw) * camDist;
     w3d.camera.position.x += (tCamX - w3d.camera.position.x) * Math.min(1, dt * 8);
     w3d.camera.position.z += (tCamZ - w3d.camera.position.z) * Math.min(1, dt * 8);
     w3d.camera.position.y += (w3d.avatar.position.y + camH - w3d.camera.position.y) * Math.min(1, dt * 8);
-    w3d.camera.lookAt(px, w3d.avatar.position.y + 2.1, pz);
+    w3d.camera.lookAt(px, w3d.avatar.position.y + lookY, pz);
 
     // 5. Auto Zone Detection (All 6 Zones + Plaza!)
     let det = 'plaza';
