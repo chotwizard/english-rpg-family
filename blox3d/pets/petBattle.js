@@ -1,11 +1,10 @@
 /**
- * blox3d/pets/petBattle.js (Phase 4D Production — Complete)
+ * blox3d/pets/petBattle.js (Phase 4D v11.2 — Epic 3D Elemental VFX Edition)
  * 3D Turn-Based Pet Battle Arena & Server-Authoritative Online PvP Client
- * - Renders live 3D Battle Fighters & Elemental VFX inside Blox Plaza Colosseum
+ * - 6 Distinct 3D Elemental Spell VFX + Ultimate Cut-In Banners + Floating Damage Numbers
+ * - Camera/Viewport Shake, Defender Knockback Recoil, Elemental Audio Synth & GPU Auto-Dispose
  * - Online PvP Matchmaking + Server-Authoritative Turn Resolution (PetServer.gs)
- * - Arena Bot Trial (Server) + Offline Practice Fallback (if GAS not yet deployed)
- * - English Voice Pronunciation Skill Boost (+20% Damage + Pet English XP)
- * - Ranked Leaderboard, Battle History & Idempotent Reward Settlement
+ * - Fixed Global userId Resolution & Clean Battle Stage Chrome Isolation
  */
 (function () {
   'use strict';
@@ -19,6 +18,17 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function disposeObj3D(obj) {
+    if (!obj) return;
+    obj.traverse((ch) => {
+      if (ch.geometry && typeof ch.geometry.dispose === 'function') ch.geometry.dispose();
+      if (ch.material) {
+        if (Array.isArray(ch.material)) ch.material.forEach((m) => m && m.dispose && m.dispose());
+        else if (typeof ch.material.dispose === 'function') ch.material.dispose();
+      }
+    });
   }
 
   class PetBattleController {
@@ -42,11 +52,15 @@
       this.animRaf = null;
       this.lastAnimTs = 0;
 
-      // 3D Live Colosseum Stage Objects (reuses active Plaza WebGL context)
+      // 3D Live Colosseum Stage & Epic VFX Objects
       this.stageGroup = null;
       this.meshP1 = null;
       this.meshP2 = null;
-      this.projectiles = [];
+      this.p1Recoil = 0;
+      this.p2Recoil = 0;
+      this.activeFx = [];
+      this.impactFlashLight = null;
+      this.impactFlashTimer = 0;
     }
 
     getMyUserId() {
@@ -89,8 +103,24 @@
       }
     }
 
-    // ==================== 1. INJECT BATTLE UI INSIDE 3D VIEWPORT ====================
+    // ==================== 1. INJECT BATTLE UI & VFX CSS ====================
     ensureUiInjected() {
+      if (!document.getElementById('b3dPbVfxStyles')) {
+        const st = document.createElement('style');
+        st.id = 'b3dPbVfxStyles';
+        st.textContent = [
+          '@keyframes b3dPbShakeLight { 0%,100%{transform:translate(0,0)} 25%{transform:translate(-5px,3px)} 50%{transform:translate(5px,-3px)} 75%{transform:translate(-3px,-2px)} }',
+          '@keyframes b3dPbShakeHeavy { 0%,100%{transform:translate(0,0)} 15%{transform:translate(-10px,6px)} 30%{transform:translate(10px,-6px)} 45%{transform:translate(-8px,-5px)} 65%{transform:translate(8px,5px)} 85%{transform:translate(-4px,2px)} }',
+          '@keyframes b3dPbCutIn { 0%{opacity:0;transform:translateY(-50%) scale(1.25) skewX(-10deg)} 18%{opacity:1;transform:translateY(-50%) scale(1) skewX(-10deg)} 78%{opacity:1;transform:translateY(-50%) scale(1.02) skewX(-10deg)} 100%{opacity:0;transform:translateY(-50%) scale(0.92) skewX(-10deg)} }',
+          '@keyframes b3dPbFloatDmg { 0%{opacity:0;transform:translate(-50%,0) scale(0.45)} 22%{opacity:1;transform:translate(-50%,-22px) scale(1.22)} 65%{opacity:1;transform:translate(-50%,-46px) scale(1)} 100%{opacity:0;transform:translate(-50%,-78px) scale(0.85)} }',
+          '.b3d-pb-shake-light { animation: b3dPbShakeLight 0.28s ease-out; }',
+          '.b3d-pb-shake-heavy { animation: b3dPbShakeHeavy 0.42s ease-out; }',
+          '.b3d-pb-cutin-anim { animation: b3dPbCutIn 1.05s cubic-bezier(0.22,1,0.36,1) forwards; }',
+          '.b3d-pb-float-dmg { position:absolute; pointer-events:none; font-weight:900; text-shadow:0 3px 10px rgba(0,0,0,0.95), 0 0 14px currentColor; animation: b3dPbFloatDmg 1.15s ease-out forwards; white-space:nowrap; }'
+        ].join('\n');
+        document.head.appendChild(st);
+      }
+
       if (document.getElementById('b3dPetBattleLobby')) return;
       const wrap = document.getElementById('b3dViewportWrap') || document.body;
 
@@ -114,8 +144,16 @@
 
       const hudHtml = [
         '<div id="b3dPetBattleHud" class="hidden absolute inset-0 z-40 pointer-events-none flex flex-col justify-between p-2">',
+          // EPIC VFX 2D LAYER (CUT-IN BANNER + FLOATING DAMAGE NUMBERS + SCREEN FLASH)
+          '<div id="b3dPbVfxLayer" class="absolute inset-0 pointer-events-none overflow-hidden z-30">',
+            '<div id="b3dPbScreenFlash" class="absolute inset-0 opacity-0 transition-opacity duration-200 pointer-events-none"></div>',
+            '<div id="b3dPbCutIn" class="hidden absolute left-0 right-0 top-[44%] flex justify-center pointer-events-none">',
+              '<div id="b3dPbCutInBox" class="px-6 py-2 rounded-xl border-2 shadow-2xl text-center backdrop-blur-md"></div>',
+            '</div>',
+          '</div>',
+
           // TOP MATCHUP BAR
-          '<div class="pointer-events-auto rounded-2xl bg-slate-950/90 backdrop-blur-md border-2 border-rose-400/70 p-2.5 space-y-2 shadow-2xl">',
+          '<div class="relative z-40 pointer-events-auto rounded-2xl bg-slate-950/90 backdrop-blur-md border-2 border-rose-400/70 p-2.5 space-y-2 shadow-2xl">',
             '<div class="flex items-center justify-between gap-2 text-[10px]">',
               '<span id="b3dPbModePill" class="px-2 py-0.5 rounded-full bg-rose-600 text-white font-black">⚔️ ONLINE PvP</span>',
               '<span id="b3dPbTurnPill" class="font-black text-yellow-300">TURN 1</span>',
@@ -136,7 +174,7 @@
           '</div>',
 
           // BOTTOM COMMAND DECK / WAITING / RESULT
-          '<div class="pointer-events-auto rounded-2xl bg-slate-950/92 backdrop-blur-md border-2 border-amber-400/70 p-2.5 space-y-2 shadow-2xl">',
+          '<div class="relative z-40 pointer-events-auto rounded-2xl bg-slate-950/92 backdrop-blur-md border-2 border-amber-400/70 p-2.5 space-y-2 shadow-2xl">',
             '<div id="b3dPbLog" class="text-[11px] font-bold text-cyan-200 text-center min-h-[18px] truncate">เตรียมพร้อมเข้าสู่การประลอง!</div>',
             '<div id="b3dPbWaitBox" class="hidden text-center py-2 space-y-1">',
               '<div id="b3dPbWaitTitle" class="text-xs font-extrabold text-amber-300 animate-pulse">⏳ กำลังรอคู่ต่อสู้...</div>',
@@ -396,7 +434,7 @@
       });
     }
 
-    // ==================== 4. LIVE 3D COLOSSEUM STAGE & ELEMENTAL VFX ====================
+    // ==================== 4. LIVE 3D COLOSSEUM STAGE & EPIC ELEMENTAL VFX ====================
     mountBattleStage3D() {
       this.disposeBattleStage3D();
       const zm = B3D.ZoneManager;
@@ -422,6 +460,12 @@
       const baseY = zm.currentZoneId === 'plaza' ? 0.92 : eng.avatar.position.y + 0.2;
       grp.position.set(originX, baseY, originZ);
 
+      // แสงแฟลชไดนามิกกลางสนามเวลาปล่อยสกิล/ระเบิด
+      this.impactFlashLight = new T.PointLight(0xffffff, 0, 28);
+      this.impactFlashLight.position.set(0, 4.5, 2);
+      grp.add(this.impactFlashLight);
+      this.impactFlashTimer = 0;
+
       if (this.state.p1) {
         this.meshP1 = PMod.buildAdvancedPet3D(this.state.p1);
         this.meshP1.position.set(-4.6, 0, 0);
@@ -437,7 +481,9 @@
 
       zm.scene.add(grp);
       this.stageGroup = grp;
-      this.projectiles = [];
+      this.activeFx = [];
+      this.p1Recoil = 0;
+      this.p2Recoil = 0;
       this.lastAnimTs = performance.now();
 
       const animTick = (ts) => {
@@ -446,20 +492,51 @@
         this.lastAnimTs = ts;
         const t = ts / 1000;
 
-        if (this.meshP1) PMod.animate(this.meshP1, this.meshP1.userData.canFly ? 'fly' : 'idle', dt, t);
-        if (this.meshP2) PMod.animate(this.meshP2, this.meshP2.userData.canFly ? 'fly' : 'idle', dt, t + 1.1);
-
-        for (let i = this.projectiles.length - 1; i >= 0; i--) {
-          const pr = this.projectiles[i];
-          pr.t += dt * 2.8;
-          pr.mesh.position.lerpVectors(pr.start, pr.end, Math.min(1, pr.t));
-          pr.mesh.rotation.y += dt * 8;
-          if (pr.t >= 1) {
-            if (eng) eng.spawnBurst(pr.worldEnd, pr.colorHex);
-            this.stageGroup.remove(pr.mesh);
-            this.projectiles.splice(i, 1);
+        // อัปเดตตัวละคร + แรงกระเด็นตอนโดนตี (Knockback Recoil)
+        if (this.meshP1) {
+          PMod.animate(this.meshP1, this.meshP1.userData.canFly ? 'fly' : 'idle', dt, t);
+          if (this.p1Recoil > 0) {
+            this.p1Recoil = Math.max(0, this.p1Recoil - dt * 2.6);
+            this.meshP1.position.x = -4.6 - Math.sin(this.p1Recoil * Math.PI) * 1.45;
+            this.meshP1.rotation.z = Math.sin(this.p1Recoil * Math.PI) * 0.28;
+          } else {
+            this.meshP1.position.x = -4.6;
+            this.meshP1.rotation.z = 0;
           }
         }
+        if (this.meshP2) {
+          PMod.animate(this.meshP2, this.meshP2.userData.canFly ? 'fly' : 'idle', dt, t + 1.1);
+          if (this.p2Recoil > 0) {
+            this.p2Recoil = Math.max(0, this.p2Recoil - dt * 2.6);
+            this.meshP2.position.x = 4.6 + Math.sin(this.p2Recoil * Math.PI) * 1.45;
+            this.meshP2.rotation.z = -Math.sin(this.p2Recoil * Math.PI) * 0.28;
+          } else {
+            this.meshP2.position.x = 4.6;
+            this.meshP2.rotation.z = 0;
+          }
+        }
+
+        // แสงแฟลชจางลงนุ่มนวล
+        if (this.impactFlashLight && this.impactFlashTimer > 0) {
+          this.impactFlashTimer = Math.max(0, this.impactFlashTimer - dt);
+          this.impactFlashLight.intensity = (this.impactFlashTimer / 0.45) * 6.5;
+        } else if (this.impactFlashLight) {
+          this.impactFlashLight.intensity = 0;
+        }
+
+        // อัปเดตเอฟเฟกต์ 3D ทั้งหมดที่กำลังเล่นอยู่
+        for (let i = this.activeFx.length - 1; i >= 0; i--) {
+          const fx = this.activeFx[i];
+          const alive = fx.update(dt, t);
+          if (!alive) {
+            if (fx.obj) {
+              this.stageGroup.remove(fx.obj);
+              disposeObj3D(fx.obj);
+            }
+            this.activeFx.splice(i, 1);
+          }
+        }
+
         this.animRaf = requestAnimationFrame(animTick);
       };
       this.animRaf = requestAnimationFrame(animTick);
@@ -470,451 +547,377 @@
         cancelAnimationFrame(this.animRaf);
         this.animRaf = null;
       }
+      if (this.activeFx.length && this.stageGroup) {
+        this.activeFx.forEach((fx) => {
+          if (fx.obj) {
+            this.stageGroup.remove(fx.obj);
+            disposeObj3D(fx.obj);
+          }
+        });
+      }
+      this.activeFx = [];
       if (this.stageGroup && B3D.ZoneManager && B3D.ZoneManager.scene) {
         try { B3D.ZoneManager.scene.remove(this.stageGroup); } catch (e) {}
+        disposeObj3D(this.stageGroup);
       }
       this.stageGroup = null;
       this.meshP1 = null;
       this.meshP2 = null;
-      this.projectiles = [];
+      this.impactFlashLight = null;
       this.setBattleChromeHidden(false);
       this.setPlazaActorsVisible(true);
     }
 
-    playActionVfx(act) {
-      if (!act || !this.stageGroup || !this.state) return;
-      const PD = B3D.Pets.Data;
-      const PMod = B3D.Pets.Models;
-      const eng = B3D.ZoneManager.engine;
-      const T = eng && eng.THREE;
-      if (!T) return;
-
-      const isP1Actor = this.state.p1 && act.actorId === this.state.p1.ownerId;
-      const fromMesh = isP1Actor ? this.meshP1 : this.meshP2;
-      const toMesh = isP1Actor ? this.meshP2 : this.meshP1;
-      const actorData = isP1Actor ? this.state.p1 : this.state.p2;
-      const elem = PD.ELEMENTS[act.element || (actorData && actorData.element)] || PD.ELEMENTS.fire;
-
-      if (fromMesh) PMod.triggerAttackAnim(fromMesh);
-      if (actorData) PMod.playPetCry(actorData.speciesId, 'attack');
-      B3D.Assets.playSfx(act.damage > 0 ? 'blast' : 'pickup');
-
-      if (fromMesh && toMesh && act.damage > 0) {
-        const orb = new T.Mesh(
-          new T.OctahedronGeometry(0.75, 0),
-          new T.MeshBasicMaterial({ color: elem.hex })
-        );
-        const start = fromMesh.position.clone().add(new T.Vector3(0, 1.5, 0));
-        const end = toMesh.position.clone().add(new T.Vector3(0, 1.5, 0));
-        orb.position.copy(start);
-        this.stageGroup.add(orb);
-        const worldEnd = this.stageGroup.position.clone().add(end);
-        this.projectiles.push({ mesh: orb, start, end, worldEnd, colorHex: elem.hex, t: 0 });
-      } else if (fromMesh && eng) {
-        eng.spawnBurst(this.stageGroup.position.clone().add(fromMesh.position).add(new T.Vector3(0, 1.4, 0)), elem.hex);
-      }
+    // ---- 2D VFX: Screen Shake, Screen Flash, Cut-In Banner, Floating Damage Numbers ----
+    triggerScreenShake(heavy) {
+      const wrap = document.getElementById('b3dViewportWrap');
+      if (!wrap) return;
+      wrap.classList.remove('b3d-pb-shake-light', 'b3d-pb-shake-heavy');
+      void wrap.offsetWidth;
+      wrap.classList.add(heavy ? 'b3d-pb-shake-heavy' : 'b3d-pb-shake-light');
     }
 
-    // ==================== 5. BATTLE HUD, VOICE BOOST & TURN EXECUTION ====================
-    enterBattleHud(matchData) {
-      this.ensureUiInjected();
-      this.matchId = matchData.matchId;
-      this.mode = matchData.mode || 'PVP';
-      this.status = matchData.status || 'ACTIVE';
-      this.turnNumber = matchData.turnNumber || 1;
-      this.activePlayerId = matchData.activePlayerId || '';
-      this.winnerId = matchData.winnerId || '';
-      this.state = matchData.state;
-      this.busy = false;
-      this.voiceBoostReady = false;
+    triggerScreenFlash(cssColor, opacity) {
+      const fl = document.getElementById('b3dPbScreenFlash');
+      if (!fl) return;
+      fl.style.background = cssColor || 'rgba(255,255,255,0.7)';
+      fl.style.opacity = String(opacity || 0.45);
+      setTimeout(() => { fl.style.opacity = '0'; }, 110);
+    }
 
-      B3D.Assets.Music.playZone('island');
-      document.getElementById('b3dPetBattleHud').classList.remove('hidden');
-      this.mountBattleStage3D();
-      this.updateBattleHud();
+    showSkillCutIn(actorName, skillName, elemIcon, cssHex, isUlt, isVoice) {
+      const wrap = document.getElementById('b3dPbCutIn');
+      const box = document.getElementById('b3dPbCutInBox');
+      if (!wrap || !box) return;
+      box.style.borderColor = isUlt ? '#fde047' : cssHex;
+      box.style.background = isUlt
+        ? 'linear-gradient(90deg, rgba(88,28,135,0.92), rgba(217,119,6,0.92), rgba(190,24,93,0.92))'
+        : 'linear-gradient(90deg, rgba(15,23,42,0.92), rgba(30,41,59,0.92))';
+      box.innerHTML =
+        '<div class="text-[10px] font-extrabold text-amber-200 tracking-wider">' + esc(actorName) + (isVoice ? ' • 🎙️ VOICE BOOST +20%' : '') + '</div>' +
+        '<div class="' + (isUlt ? 'text-lg sm:text-xl text-yellow-300' : 'text-sm sm:text-base text-white') + ' font-black drop-shadow">' +
+          elemIcon + ' ' + esc(skillName.toUpperCase()) + (isUlt ? '!!' : '!') +
+        '</div>';
+      wrap.classList.remove('hidden', 'b3d-pb-cutin-anim');
+      void wrap.offsetWidth;
+      wrap.classList.add('b3d-pb-cutin-anim');
+      clearTimeout(wrap._t);
+      wrap._t = setTimeout(() => wrap.classList.add('hidden'), 1080);
+    }
 
-      if (this.status === 'FINISHED') {
-        this.settleBattleFinished(this.winnerId, matchData.rewards || null);
+    spawnFloatingNumber(localPos, text, cssColor, big) {
+      const layer = document.getElementById('b3dPbVfxLayer');
+      const eng = B3D.ZoneManager && B3D.ZoneManager.engine;
+      if (!layer || !eng || !eng.camera || !this.stageGroup) return;
+
+      const worldPos = this.stageGroup.position.clone().add(localPos);
+      const proj = worldPos.project(eng.camera);
+      const W = layer.clientWidth || 500;
+      const H = layer.clientHeight || 400;
+      const sx = Math.max(55, Math.min(W - 55, (proj.x * 0.5 + 0.5) * W));
+      const sy = Math.max(85, Math.min(H - 110, (-proj.y * 0.5 + 0.5) * H));
+
+      const el = document.createElement('div');
+      el.className = 'b3d-pb-float-dmg ' + (big ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl');
+      el.style.left = sx.toFixed(0) + 'px';
+      el.style.top = sy.toFixed(0) + 'px';
+      el.style.color = cssColor || '#fde047';
+      el.textContent = text;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1180);
+    }
+
+    // ---- Elemental Impact Audio Synth (Zero External Files) ----
+    playElementalSfx(elemId, isUlt, isBuff) {
+      if (typeof window.sfxEnabled !== 'undefined' && !window.sfxEnabled) return;
+      const A = B3D.Assets;
+      const ctx = A && A.Music && typeof A.Music.ensureContext === 'function' ? A.Music.ensureContext() : null;
+      if (!ctx || (A.Music && A.Music.muted)) return;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+
+      const now = ctx.currentTime;
+      const tone = (f1, f2, dur, wave, vol, delay) => {
+        const t = now + (delay || 0);
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = wave;
+        o.frequency.setValueAtTime(f1, t);
+        o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      };
+
+      if (isBuff) {
+        tone(392, 587, 0.22, 'sine', 0.12, 0);
+        tone(587, 880, 0.32, 'triangle', 0.13, 0.12);
+        return;
+      }
+      if (elemId === 'electric') {
+        tone(1600, 180, 0.24, 'sawtooth', 0.15, 0);
+        tone(950, 90, 0.34, 'square', 0.12, 0.08);
+      } else if (elemId === 'fire') {
+        tone(220, 48, 0.42, 'sawtooth', 0.18, 0);
+        tone(520, 120, 0.3, 'triangle', 0.13, 0.06);
+      } else if (elemId === 'light') {
+        tone(1046, 1568, 0.22, 'sine', 0.13, 0);
+        tone(880, 220, 0.45, 'triangle', 0.16, 0.1);
+      } else if (elemId === 'dark') {
+        tone(180, 42, 0.5, 'sawtooth', 0.16, 0);
+        tone(310, 68, 0.42, 'square', 0.1, 0.08);
+      } else if (elemId === 'water') {
+        tone(440, 160, 0.28, 'sine', 0.14, 0);
+        tone(680, 280, 0.25, 'triangle', 0.12, 0.09);
       } else {
-        this.syncPollingState();
+        tone(360, 120, 0.3, 'triangle', 0.15, 0);
+        tone(540, 240, 0.24, 'sawtooth', 0.1, 0.06);
+      }
+      if (isUlt) {
+        tone(140, 34, 0.65, 'sawtooth', 0.2, 0.04);
       }
     }
 
-    exitBattleHud() {
-      this.stopPolling();
-      B3D.Assets.stopMic();
-      this.disposeBattleStage3D();
-      const hud = document.getElementById('b3dPetBattleHud');
-      if (hud) hud.classList.add('hidden');
-      this.status = 'IDLE';
-      this.busy = false;
-      if (B3D.ZoneManager && B3D.ZoneManager.currentZoneId === 'plaza') {
-        B3D.Assets.Music.playZone('plaza');
-      }
-    }
+    // ---- 3D Multi-Part Spell Builders ----
+    spawnShockwaveAndParticles(T, pos, colorHex, secondHex, scaleMult) {
+      const s = scaleMult || 1.0;
+      const grp = new T.Group();
+      grp.position.copy(pos);
 
-    formatFighterMeta(f) {
-      if (!f) return 'กำลังรอคู่ต่อสู้...';
-      const PD = B3D.Pets.Data;
-      const elem = PD.ELEMENTS[f.element] || PD.ELEMENTS.fire;
-      const tags = [elem.icon + elem.th, 'Lv.' + f.level, 'S' + f.stage];
-      if (f.shield > 0) tags.push('🛡️' + f.shield);
-      if (f.burnTurns > 0) tags.push('🔥Burn');
-      if (f.buffDefTurns > 0) tags.push('⬆️DEF');
-      if (f.stunned) tags.push('⚡Stun');
-      return tags.join(' • ');
-    }
+      // Expanding ground shockwave ring
+      const ringMat = new T.MeshBasicMaterial({
+        color: colorHex, transparent: true, opacity: 0.95, side: T.DoubleSide, blending: T.AdditiveBlending
+      });
+      const ring = new T.Mesh(new T.RingGeometry(0.4, 1.05, 28), ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.25;
+      grp.add(ring);
 
-    updateBattleHud() {
-      if (!this.state) return;
-      const PD = B3D.Pets.Data;
-      const myUid = this.getMyUserId();
-      const p1 = this.state.p1;
-      const p2 = this.state.p2;
+      // Inner flash dome
+      const coreMat = new T.MeshBasicMaterial({
+        color: secondHex || 0xffffff, transparent: true, opacity: 0.9, blending: T.AdditiveBlending
+      });
+      const core = new T.Mesh(new T.SphereGeometry(0.85 * s, 14, 12), coreMat);
+      core.position.y = 1.4;
+      grp.add(core);
 
-      const modePill = document.getElementById('b3dPbModePill');
-      modePill.textContent = this.mode === 'PVP' ? '🌐 ONLINE PvP' : (this.mode === 'BOT' ? '🤖 ARENA TRIAL' : '🧪 PRACTICE');
-      document.getElementById('b3dPbTurnPill').textContent = 'TURN ' + this.turnNumber;
-
-      if (p1) {
-        document.getElementById('b3dPbP1Name').textContent = p1.nickname + ' (' + p1.ownerName + ')';
-        document.getElementById('b3dPbP1HpTxt').textContent = p1.hp + '/' + p1.maxHp;
-        document.getElementById('b3dPbP1HpBar').style.width = Math.max(0, Math.round((p1.hp / Math.max(1, p1.maxHp)) * 100)) + '%';
-        document.getElementById('b3dPbP1Meta').textContent = this.formatFighterMeta(p1);
-      }
-
-      if (p2) {
-        document.getElementById('b3dPbP2Name').textContent = p2.nickname + ' (' + p2.ownerName + ')';
-        document.getElementById('b3dPbP2HpTxt').textContent = p2.hp + '/' + p2.maxHp;
-        document.getElementById('b3dPbP2HpBar').style.width = Math.max(0, Math.round((p2.hp / Math.max(1, p2.maxHp)) * 100)) + '%';
-        document.getElementById('b3dPbP2Meta').textContent = this.formatFighterMeta(p2);
-      } else {
-        document.getElementById('b3dPbP2Name').textContent = '⏳ รอคู่ต่อสู้เข้าห้อง...';
-        document.getElementById('b3dPbP2HpTxt').textContent = '-/-';
-        document.getElementById('b3dPbP2HpBar').style.width = '0%';
-        document.getElementById('b3dPbP2Meta').textContent = 'Room: ' + this.matchId;
-      }
-
-      const logs = this.state.log || [];
-      document.getElementById('b3dPbLog').textContent = logs.length ? logs[logs.length - 1] : 'เริ่มการประลอง!';
-
-      const waitBox = document.getElementById('b3dPbWaitBox');
-      const resBox = document.getElementById('b3dPbResultBox');
-      const cmdDeck = document.getElementById('b3dPbCommandDeck');
-
-      const isMyTurn = this.status === 'ACTIVE' && this.activePlayerId === myUid && !this.busy;
-      waitBox.classList.toggle('hidden', this.status === 'FINISHED' || isMyTurn);
-      resBox.classList.toggle('hidden', this.status !== 'FINISHED');
-      cmdDeck.classList.toggle('hidden', !isMyTurn);
-
-      if (this.status === 'WAITING') {
-        document.getElementById('b3dPbWaitTitle').textContent = '⏳ กำลังรอผู้เล่นอื่นเข้าจับคู่ Online PvP...';
-        document.getElementById('b3dPbRoomCode').textContent = 'รหัสห้อง: ' + this.matchId + ' (อีกเครื่องกดเข้า Colosseum จะเห็นห้องนี้ทันที)';
-      } else if (this.status === 'ACTIVE' && !isMyTurn) {
-        document.getElementById('b3dPbWaitTitle').textContent = this.busy ? '⚡ กำลังคำนวณผลการโจมตีบนเซิร์ฟเวอร์...' : '⏳ ตาของคู่ต่อสู้ กำลังรอเลือกสกิล...';
-        document.getElementById('b3dPbRoomCode').textContent = 'ซิงก์สถานะอัตโนมัติทุก 2.5 วินาที';
-      }
-
-      if (isMyTurn) {
-        const myFighter = p1 && p1.ownerId === myUid ? p1 : p2;
-        const oppFighter = p1 && p1.ownerId === myUid ? p2 : p1;
-        const grid = document.getElementById('b3dPbSkillsGrid');
-        const sp = PD.SPECIES[myFighter.speciesId] || PD.SPECIES.ember_pup;
-
-        const vSt = document.getElementById('b3dPbVoiceStatus');
-        const vBtn = document.getElementById('b3dPbVoiceBtn');
-        if (this.voiceBoostReady) {
-          vSt.textContent = '🔥 VOICE BOOST พร้อมใช้งาน (+20% ATK ในเทิร์นนี้!)';
-          vBtn.disabled = true;
-          vBtn.textContent = '✅ +20% พร้อม!';
-        } else {
-          vSt.textContent = '🎙️ พูดคำว่า "' + sp.vocab.word.toUpperCase() + '" (' + sp.vocab.meaning + ') เพื่อบัฟ +20%!';
-          vBtn.disabled = false;
-          vBtn.textContent = '🎙️ พูดบัฟ +20%';
-        }
-
-        grid.innerHTML = '';
-        (myFighter.skills || []).forEach((sid) => {
-          const sk = PD.SKILLS[sid];
-          if (!sk) return;
-          const cdLeft = (myFighter.cooldowns && myFighter.cooldowns[sid]) || 0;
-          const el = PD.ELEMENTS[sk.element] || PD.ELEMENTS.fire;
-          const mult = oppFighter ? PD.getElementMultiplier(sk.element, oppFighter.element) : 1.0;
-          const advHtml = mult > 1 ? '<span class="text-emerald-300">↑ชนะธาตุ</span>' : (mult < 1 ? '<span class="text-rose-300">↓แพ้ธาตุ</span>' : '');
-
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.disabled = cdLeft > 0;
-          btn.className = 'p-2 rounded-xl border text-left transition ' +
-            (cdLeft > 0
-              ? 'bg-slate-900 border-slate-700 opacity-45 cursor-not-allowed'
-              : 'bg-slate-800 hover:bg-indigo-700 border-slate-600 hover:border-yellow-300');
-          btn.innerHTML =
-            '<div class="flex justify-between items-center text-[11px] font-black text-white"><span>' + el.icon + ' ' + esc(sk.name) + '</span>' + (cdLeft > 0 ? '<span class="text-amber-300">CD ' + cdLeft + '</span>' : '') + '</div>' +
-            '<div class="flex justify-between items-center text-[9px] text-slate-300 mt-0.5"><span>' + (sk.power > 0 ? 'PWR ' + sk.power : 'BUFF') + '</span>' + advHtml + '</div>';
-          btn.onclick = () => this.useSkill(sid);
-          grid.appendChild(btn);
+      // 18 radial burst shards
+      const shards = [];
+      const shardGeo = new T.OctahedronGeometry(0.28 * s, 0);
+      for (let i = 0; i < 18; i++) {
+        const sm = new T.MeshBasicMaterial({
+          color: i % 2 === 0 ? colorHex : (secondHex || 0xffffff),
+          transparent: true, opacity: 1, blending: T.AdditiveBlending
         });
+        const sh = new T.Mesh(shardGeo, sm);
+        sh.position.set(0, 1.4, 0);
+        grp.add(sh);
+        const ang = (i / 18) * Math.PI * 2 + Math.random() * 0.4;
+        const spd = (5.5 + Math.random() * 6.5) * s;
+        shards.push({ mesh: sh, vx: Math.cos(ang) * spd, vy: (2.8 + Math.random() * 6.5) * s, vz: Math.sin(ang) * spd });
       }
-    }
 
-    triggerVoiceBoost() {
-      if (this.voiceBoostReady || !this.state) return;
-      const myUid = this.getMyUserId();
-      const myFighter = this.state.p1 && this.state.p1.ownerId === myUid ? this.state.p1 : this.state.p2;
-      const sp = B3D.Pets.Data.SPECIES[myFighter.speciesId] || B3D.Pets.Data.SPECIES.ember_pup;
-      const targetWord = sp.vocab.word;
-      const stEl = document.getElementById('b3dPbVoiceStatus');
-
-      B3D.Assets.listenVoice(
-        targetWord,
-        (ok, heard) => {
-          if (ok) {
-            this.voiceBoostReady = true;
-            B3D.Assets.playSfx('hatch');
-            B3D.Pets.Manager.grantPetXp(myFighter.petUid, 18, { wordLearned: true, voiceCrit: true });
-            this.updateBattleHud();
-          } else {
-            if (stEl) stEl.textContent = '🎙️ ได้ยิน "' + heard + '" — ลองพูด "' + targetWord + '" อีกครั้ง หรือกดสกิลได้เลย!';
-          }
-        },
-        (msg) => { if (stEl) stEl.textContent = msg; }
-      );
-    }
-
-    async useSkill(skillId) {
-      if (this.busy || this.status !== 'ACTIVE') return;
-      this.busy = true;
-      const boostUsed = this.voiceBoostReady;
-      this.voiceBoostReady = false;
-      B3D.Assets.stopMic();
-      this.updateBattleHud();
-
-      if (this.authoritative && typeof window.apiCall === 'function') {
-        try {
-          const res = await window.apiCall('pet_pvp_submit_turn', {
-            matchId: this.matchId,
-            skillId,
-            voiceBoost: boostUsed
+      this.stageGroup.add(grp);
+      let age = 0;
+      const dur = 0.72;
+      this.activeFx.push({
+        obj: grp,
+        update(dt) {
+          age += dt;
+          const p = Math.min(1, age / dur);
+          ring.scale.setScalar((0.6 + p * 4.8) * s);
+          ringMat.opacity = Math.max(0, 0.95 * (1 - p));
+          core.scale.setScalar((1 + p * 2.2) * s);
+          coreMat.opacity = Math.max(0, 0.85 * (1 - p * 1.3));
+          shards.forEach((sh) => {
+            sh.mesh.position.x += sh.vx * dt;
+            sh.mesh.position.y += sh.vy * dt;
+            sh.mesh.position.z += sh.vz * dt;
+            sh.vy -= 14 * dt;
+            sh.mesh.rotation.x += dt * 9;
+            sh.mesh.rotation.y += dt * 7;
+            sh.mesh.scale.setScalar(Math.max(0.01, 1 - p));
+            sh.mesh.material.opacity = Math.max(0, 1 - p);
           });
-          if (!res || !res.ok || !res.data) throw new Error((res && res.message) || 'ส่งเทิร์นไม่สำเร็จ');
-          const d = res.data;
-          const actions = d.actions || [];
-          this.state = d.state;
-          this.turnNumber = d.turnNumber;
-          this.activePlayerId = d.activePlayerId;
-          this.status = d.status;
-          this.winnerId = d.winnerId || '';
-
-          // เล่น VFX ท่าโจมตีตามลำดับเหตุการณ์ที่เซิร์ฟเวอร์ตัดสิน
-          if (actions[0]) this.playActionVfx(actions[0]);
-          if (actions[1]) setTimeout(() => this.playActionVfx(actions[1]), 620);
-
-          this.busy = false;
-          this.updateBattleHud();
-
-          if (this.status === 'FINISHED') {
-            setTimeout(() => this.settleBattleFinished(this.winnerId, d.rewards || null), 750);
-          } else {
-            this.syncPollingState();
-          }
-          return;
-        } catch (err) {
-          this.busy = false;
-          const eng = B3D.ZoneManager.engine;
-          if (eng) eng.showBanner('⚠️ ' + err.message, 'bg-rose-600 text-white');
-          this.updateBattleHud();
-          return;
+          return age < dur;
         }
-      }
-
-      // Local Practice Resolution (Offline Non-Ranked)
-      this.resolveLocalPracticeTurn(skillId, boostUsed);
+      });
     }
 
-    resolveLocalPracticeTurn(skillId, voiceBoost) {
-      const PD = B3D.Pets.Data;
-      const runOne = (atk, def, sid, vBoost) => {
-        const sk = PD.SKILLS[sid] || PD.SKILLS.quick_bite;
-        Object.keys(atk.cooldowns).forEach((k) => { if (atk.cooldowns[k] > 0) atk.cooldowns[k]--; });
-        atk.cooldowns[sk.id] = sk.cd;
-        let dmg = 0;
-        const mult = PD.getElementMultiplier(sk.element, def.element);
-        if (sk.power > 0) {
-          const raw = (atk.atk * (sk.power / 24)) - (def.def * (def.buffDefTurns > 0 ? 0.56 : 0.42));
-          dmg = Math.max(8, Math.round(raw * mult * (vBoost ? 1.2 : 1.0)));
-          if (def.shield > 0) { const ab = Math.min(def.shield, dmg); def.shield -= ab; dmg -= ab; }
-          def.hp = Math.max(0, def.hp - dmg);
+    spawnSkyLightningVfx(T, targetPos, isUlt, onImpact) {
+      const grp = new T.Group();
+      const bolts = [];
+      const boltCount = isUlt ? 4 : 2;
+      for (let b = 0; b < boltCount; b++) {
+        const pts = [];
+        const ox = b === 0 ? 0 : (Math.random() - 0.5) * 2.4;
+        const oz = b === 0 ? 0 : (Math.random() - 0.5) * 2.4;
+        for (let seg = 0; seg <= 9; seg++) {
+          const frac = seg / 9;
+          const y = 16 * (1 - frac) + 0.4;
+          const jx = (seg === 0 || seg === 9) ? 0 : (Math.random() - 0.5) * 1.9;
+          const jz = (seg === 0 || seg === 9) ? 0 : (Math.random() - 0.5) * 1.9;
+          pts.push(new T.Vector3(targetPos.x + ox + jx, y, targetPos.z + oz + jz));
         }
-        if (sk.effect === 'heal') atk.hp = Math.min(atk.maxHp, atk.hp + Math.round(atk.maxHp * 0.14));
-        if (sk.effect === 'shield') atk.shield += Math.round(atk.maxHp * 0.18);
-        if (sk.effect === 'defUp') atk.buffDefTurns = 2;
-        if (sk.effect === 'drain' && dmg > 0) atk.hp = Math.min(atk.maxHp, atk.hp + Math.round(dmg * 0.35));
-        if (atk.buffDefTurns > 0) atk.buffDefTurns--;
-        return {
-          actorId: atk.ownerId, skillId: sk.id, element: sk.element, damage: dmg,
-          text: atk.nickname + ' ใช้ ' + sk.name + (dmg > 0 ? (' -' + dmg + ' HP') : '!')
-        };
-      };
-
-      const act1 = runOne(this.state.p1, this.state.p2, skillId, voiceBoost);
-      this.state.log.push(act1.text);
-      this.playActionVfx(act1);
-
-      if (this.state.p2.hp <= 0) {
-        this.status = 'FINISHED';
-        this.winnerId = this.state.p1.ownerId;
-        this.busy = false;
-        this.updateBattleHud();
-        setTimeout(() => this.settleBattleFinished(this.winnerId, null), 700);
-        return;
+        const geo = new T.BufferGeometry().setFromPoints(pts);
+        const mat = new T.LineBasicMaterial({ color: b % 2 === 0 ? 0xfef08a : 0x38bdf8, transparent: true, opacity: 1 });
+        const line = new T.Line(geo, mat);
+        grp.add(line);
+        bolts.push(line);
       }
 
-      setTimeout(() => {
-        if (this.status !== 'ACTIVE') return;
-        const ready = this.state.p2.skills.filter((s) => (this.state.p2.cooldowns[s] || 0) <= 0);
-        const pick = ready.length ? ready[Math.floor(Math.random() * ready.length)] : this.state.p2.skills[0];
-        const act2 = runOne(this.state.p2, this.state.p1, pick, false);
-        this.state.log.push(act2.text);
-        this.playActionVfx(act2);
-        this.turnNumber += 1;
+      // Glowing cylinder bolt core
+      const coreMat = new T.MeshBasicMaterial({
+        color: 0xfacc15, transparent: true, opacity: 0.85, blending: T.AdditiveBlending
+      });
+      const coreBeam = new T.Mesh(new T.CylinderGeometry(0.18, isUlt ? 0.65 : 0.4, 16, 8), coreMat);
+      coreBeam.position.set(targetPos.x, 8.2, targetPos.z);
+      grp.add(coreBeam);
 
-        if (this.state.p1.hp <= 0) {
-          this.status = 'FINISHED';
-          this.winnerId = this.state.p2.ownerId;
-          this.busy = false;
-          this.updateBattleHud();
-          setTimeout(() => this.settleBattleFinished(this.winnerId, null), 700);
-        } else {
-          this.busy = false;
-          this.updateBattleHud();
+      this.stageGroup.add(grp);
+      if (onImpact) onImpact();
+
+      let age = 0;
+      const dur = 0.58;
+      this.activeFx.push({
+        obj: grp,
+        update(dt) {
+          age += dt;
+          const p = Math.min(1, age / dur);
+          const flicker = Math.sin(age * 65) > -0.2 ? 1 : 0.25;
+          coreMat.opacity = Math.max(0, (1 - p) * 0.9 * flicker);
+          bolts.forEach((l) => { l.material.opacity = Math.max(0, (1 - p) * flicker); });
+          return age < dur;
         }
-      }, 720);
+      });
     }
 
-    // ==================== 6. ONLINE PVP POLLING ====================
-    syncPollingState() {
-      this.stopPolling();
-      if (!this.authoritative || this.status === 'FINISHED') return;
-      const myUid = this.getMyUserId();
-      const shouldPoll = this.status === 'WAITING' || (this.status === 'ACTIVE' && this.activePlayerId !== myUid);
-      if (!shouldPoll) return;
+    spawnOrbitalLightBeamVfx(T, targetPos, isUlt, onImpact) {
+      const grp = new T.Group();
+      grp.position.set(targetPos.x, 0, targetPos.z);
 
-      this.pollTimer = setInterval(async () => {
-        if (this.busy || !this.matchId) return;
-        try {
-          const res = await window.apiCall('pet_pvp_get_state', { matchId: this.matchId });
-          if (!res || !res.ok || !res.data) return;
-          const d = res.data;
-          const hadP2 = Boolean(this.state && this.state.p2);
-          const turnChanged = d.turnNumber !== this.turnNumber || d.status !== this.status || d.activePlayerId !== this.activePlayerId;
+      const outerMat = new T.MeshBasicMaterial({
+        color: 0xfde047, transparent: true, opacity: 0.72, side: T.DoubleSide, blending: T.AdditiveBlending
+      });
+      const innerMat = new T.MeshBasicMaterial({
+        color: 0xffffff, transparent: true, opacity: 0.95, blending: T.AdditiveBlending
+      });
+      const r = isUlt ? 2.1 : 1.3;
+      const outer = new T.Mesh(new T.CylinderGeometry(r, r * 1.15, 22, 16, 1, true), outerMat);
+      outer.position.y = 11;
+      const inner = new T.Mesh(new T.CylinderGeometry(r * 0.45, r * 0.55, 22, 12), innerMat);
+      inner.position.y = 11;
+      grp.add(outer, inner);
 
-          this.state = d.state;
-          this.status = d.status;
-          this.turnNumber = d.turnNumber;
-          this.activePlayerId = d.activePlayerId;
-          this.winnerId = d.winnerId || '';
-
-          if (!hadP2 && this.state && this.state.p2) {
-            this.mountBattleStage3D();
-            B3D.Assets.playSfx('portal');
-          }
-          if (turnChanged && this.state && this.state.lastAction) {
-            this.playActionVfx(this.state.lastAction);
-          }
-          this.updateBattleHud();
-
-          if (this.status === 'FINISHED') {
-            this.stopPolling();
-            this.settleBattleFinished(this.winnerId, null);
-          } else if (this.status === 'ACTIVE' && this.activePlayerId === myUid) {
-            this.stopPolling();
-          }
-        } catch (e) {}
-      }, 2500);
-    }
-
-    stopPolling() {
-      if (this.pollTimer) {
-        clearInterval(this.pollTimer);
-        this.pollTimer = null;
+      const halos = [];
+      for (let i = 0; i < 3; i++) {
+        const hm = new T.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.9, blending: T.AdditiveBlending });
+        const h = new T.Mesh(new T.TorusGeometry(r * (1.2 + i * 0.35), 0.14, 8, 24), hm);
+        h.rotation.x = Math.PI / 2;
+        h.position.y = 1.2 + i * 2.4;
+        grp.add(h);
+        halos.push(h);
       }
-    }
 
-    // ==================== 7. SETTLE REWARDS, STATS & FORFEIT ====================
-    async settleBattleFinished(winnerId, serverRewards) {
-      this.stopPolling();
-      const myUid = this.getMyUserId();
-      const isDraw = winnerId === 'DRAW';
-      const isWin = winnerId === myUid;
-      const outcome = isDraw ? 'draw' : (isWin ? 'win' : 'lose');
+      this.stageGroup.add(grp);
+      if (onImpact) onImpact();
 
-      const myRew = (serverRewards && serverRewards[myUid]) || {
-        outcome,
-        ratingDelta: this.authoritative ? (isWin ? 14 : -6) : 0,
-        xp: isWin ? 45 : 20,
-        gold: isWin ? 40 : 15,
-        petXp: isWin ? 55 : 25
-      };
-
-      // ป้องกันการรับรางวัลซ้ำด้วย claimId
-      if (!this.settledMatches.has(this.matchId)) {
-        this.settledMatches.add(this.matchId);
-        const PM = B3D.Pets.Manager;
-        const ap = PM.ensureStore();
-        const eq = PM.getEquippedPet();
-
-        if (eq) {
-          eq.battleStats[outcome === 'win' ? 'wins' : (outcome === 'lose' ? 'losses' : 'draws')] += 1;
-          PM.grantPetXp(eq.petUid, myRew.petXp || 30, { trainingSession: true });
+      let age = 0;
+      const dur = 0.85;
+      this.activeFx.push({
+        obj: grp,
+        update(dt) {
+          age += dt;
+          const p = Math.min(1, age / dur);
+          const sc = p < 0.25 ? (p / 0.25) : (1 - (p - 0.25) / 0.75);
+          outer.scale.set(Math.max(0.05, sc), 1, Math.max(0.05, sc));
+          inner.scale.set(Math.max(0.05, sc), 1, Math.max(0.05, sc));
+          outerMat.opacity = Math.max(0, 0.75 * (1 - p));
+          innerMat.opacity = Math.max(0, 0.95 * (1 - p));
+          halos.forEach((h, idx) => {
+            h.rotation.z += dt * (idx % 2 === 0 ? 5 : -5);
+            h.position.y += dt * 3.5;
+            h.material.opacity = Math.max(0, 1 - p);
+          });
+          return age < dur;
         }
-        if (myRew.newRating) ap.ranked.rating = myRew.newRating;
-        ap.ranked[outcome === 'win' ? 'wins' : (outcome === 'lose' ? 'losses' : 'draws')] += 1;
-        ap.ranked.history.unshift({
-          matchId: this.matchId,
-          mode: this.mode,
-          p1Name: this.state && this.state.p1 ? this.state.p1.ownerName : 'You',
-          p2Name: this.state && this.state.p2 ? this.state.p2.ownerName : 'Bot',
-          winnerId: winnerId || '-'
-        });
-        if (ap.ranked.history.length > 20) ap.ranked.history.length = 20;
-        B3D.DataStore.save();
-
-        await B3D.DataStore.claimReward('petbat_' + this.matchId, {
-          zoneId: 'plaza',
-          title: 'Pet Battle (' + this.mode + ' — ' + outcome.toUpperCase() + ')',
-          status: isWin ? 'success' : 'failed',
-          xp: myRew.xp || 20,
-          gold: myRew.gold || 15
-        });
-      }
-
-      const PMod = B3D.Pets.Models;
-      if (isWin && this.meshP1) PMod.triggerEmote(this.meshP1, 'cheer');
-      B3D.Assets.Music.setSituation(isWin ? 'victory' : 'defeat');
-      B3D.Assets.playSfx(isWin ? 'hatch' : 'oof');
-
-      document.getElementById('b3dPbResTitle').textContent = isWin
-        ? '🏆 VICTORY! ชนะการประลอง!'
-        : (isDraw ? '🤝 DRAW! เสมอกันอย่างดุเดือด!' : '💪 DEFEAT! ฝึกคู่หูแล้วกลับมาแก้มือ!');
-      const rateTxt = myRew.ratingDelta ? (' • Rating ' + (myRew.ratingDelta > 0 ? '+' : '') + myRew.ratingDelta) : '';
-      document.getElementById('b3dPbResDetail').textContent =
-        '+' + (myRew.xp || 0) + ' Player XP • +' + (myRew.gold || 0) + ' Gold • +' + (myRew.petXp || 0) + ' Pet XP' + rateTxt;
-      this.updateBattleHud();
+      });
     }
 
-    async handleForfeitOrExit() {
-      if (this.status === 'FINISHED' || this.status === 'IDLE') {
-        this.exitBattleHud();
-        return;
-      }
-      if (!confirm('ต้องการออกจากสนามประลองตอนนี้ใช่ไหมครับ?')) return;
-      if (this.authoritative && this.matchId && typeof window.apiCall === 'function') {
-        try { await window.apiCall('pet_pvp_forfeit', { matchId: this.matchId }); } catch (e) {}
-      }
-      this.exitBattleHud();
-    }
-  }
+    spawnProjectileSpellVfx(T, startPos, endPos, elemId, isUlt, onImpact) {
+      const grp = new T.Group();
+      const palette = {
+        fire:     { main: 0xf97316, sub: 0xfef08a },
+        water:    { main: 0x38bdf8, sub: 0xe0f2fe },
+        nature:   { main: 0x22c55e, sub: 0xbef264 },
+        dark:     { main: 0x9333ea, sub: 0x22d3ee },
+        electric: { main: 0xfacc15, sub: 0x38bdf8 },
+        light:    { main: 0xfef08a, sub: 0xffffff }
+      }[elemId] || { main: 0xf97316, sub: 0xfde047 };
 
-  B3D.Pets.Battle = new PetBattleController();
-})();
+      const sc = isUlt ? 1.55 : 1.05;
+      const core = new T.Mesh(
+        new T.SphereGeometry(0.68 * sc, 14, 12),
+        new T.MeshBasicMaterial({ color: elemId === 'dark' ? 0x0f172a : palette.sub })
+      );
+      const aura = new T.Mesh(
+        new T.OctahedronGeometry(1.05 * sc, 0),
+        new T.MeshBasicMaterial({ color: palette.main, transparent: true, opacity: 0.78, blending: T.AdditiveBlending })
+      );
+      const orbitRing = new T.Mesh(
+        new T.TorusGeometry(1.15 * sc, 0.14 * sc, 8, 20),
+        new T.MeshBasicMaterial({ color: palette.main, transparent: true, opacity: 0.9, blending: T.AdditiveBlending })
+      );
+      grp.add(core, aura, orbitRing);
+
+      // Trailing magic tail spheres
+      const tail = [];
+      for (let i = 0; i < 6; i++) {
+        const tm = new T.Mesh(
+          new T.SphereGeometry((0.45 - i * 0.06) * sc, 8, 8),
+          new T.MeshBasicMaterial({ color: i % 2 === 0 ? palette.main : palette.sub, transparent: true, opacity: 0.7 - i * 0.09, blending: T.AdditiveBlending })
+        );
+        grp.add(tm);
+        tail.push(tm);
+      }
+
+      const p0 = startPos.clone().add(new T.Vector3(0, 1.7, 0));
+      const p1 = endPos.clone().add(new T.Vector3(0, 1.5, 0));
+      grp.position.copy(p0);
+      this.stageGroup.add(grp);
+
+      let prog = 0;
+      const speed = isUlt ? 2.1 : 2.65;
+      const arcH = elemId === 'fire' || isUlt ? 2.6 : 1.0;
+
+      this.activeFx.push({
+        obj: grp,
+        update(dt) {
+          prog += dt * speed;
+          const clamped = Math.min(1, prog);
+          grp.position.lerpVectors(p0, p1, clamped);
+          grp.position.y += Math.sin(clamped * Math.PI) * arcH;
+          aura.rotation.x += dt * 10;
+          aura.rotation.y += dt * 12;
+          orbitRing.rotation.x += dt * 8;
+          orbitRing.rotation.z += dt * 9;
+
+          const dirX = p0.x < p1.x ? -1 : 1;
+          tail.forEach((tm, idx) => {
+            tm.position.set(dirX * (idx + 1) * 0.45 * sc, Math.sin(prog * 18 + idx) * 0.18, Math.cos(prog * 18 + idx) * 0.18);
+          });
+
+          if (prog >= 1) {
+            if (onImpact) onImpact();
+            return false;
+          }
+          return true;
+        }
+      });
+    }
+
+    spawnBuffAuraVfx(T, pos, colorHex) {
+      const grp = new T.Group();
+      grp.position.copy(pos);
+
+      const
