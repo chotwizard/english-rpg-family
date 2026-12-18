@@ -920,4 +920,553 @@
       const grp = new T.Group();
       grp.position.copy(pos);
 
-      const
+      const domeMat = new T.MeshBasicMaterial({
+        color: colorHex, transparent: true, opacity: 0.36, wireframe: true, blending: T.AdditiveBlending
+      });
+      const dome = new T.Mesh(new T.SphereGeometry(2.1, 14, 10), domeMat);
+      dome.position.y = 1.3;
+      grp.add(dome);
+
+      const rings = [];
+      for (let i = 0; i < 3; i++) {
+        const rm = new T.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9, blending: T.AdditiveBlending });
+        const r = new T.Mesh(new T.TorusGeometry(1.85, 0.12, 8, 24), rm);
+        r.rotation.x = Math.PI / 2;
+        r.position.y = 0.2 + i * 0.7;
+        grp.add(r);
+        rings.push(r);
+      }
+
+      this.stageGroup.add(grp);
+      let age = 0;
+      const dur = 0.95;
+      this.activeFx.push({
+        obj: grp,
+        update(dt) {
+          age += dt;
+          const p = Math.min(1, age / dur);
+          dome.rotation.y += dt * 3;
+          dome.scale.setScalar(0.8 + p * 0.45);
+          domeMat.opacity = Math.max(0, 0.45 * (1 - p));
+          rings.forEach((r) => {
+            r.position.y += dt * 3.0;
+            r.rotation.z += dt * 5;
+            r.material.opacity = Math.max(0, 1 - p);
+          });
+          return age < dur;
+        }
+      });
+    }
+
+    playActionVfx(act) {
+      if (!act || !this.stageGroup || !this.state) return;
+      const PD = B3D.Pets.Data;
+      const PMod = B3D.Pets.Models;
+      const eng = B3D.ZoneManager.engine;
+      const T = eng && eng.THREE;
+      if (!T) return;
+
+      const isP1Actor = this.state.p1 && act.actorId === this.state.p1.ownerId;
+      const fromMesh = isP1Actor ? this.meshP1 : this.meshP2;
+      const toMesh = isP1Actor ? this.meshP2 : this.meshP1;
+      const actorData = isP1Actor ? this.state.p1 : this.state.p2;
+      const sk = PD.SKILLS[act.skillId] || { name: act.skillId || 'Attack', power: act.damage > 0 ? 30 : 0, element: act.element || 'fire', effect: null };
+      const elemId = act.element || sk.element || (actorData && actorData.element) || 'fire';
+      const elem = PD.ELEMENTS[elemId] || PD.ELEMENTS.fire;
+      const cssHex = '#' + elem.hex.toString(16).padStart(6, '0');
+      const isUlt = (sk.power || 0) >= 55;
+      const isVoice = String(act.text || '').indexOf('Voice+20%') !== -1;
+
+      if (act.skillId === 'stunned') {
+        if (fromMesh) this.spawnFloatingNumber(fromMesh.position.clone().add(new T.Vector3(0, 3.0, 0)), '⚡ STUNNED!', '#facc15', false);
+        this.playElementalSfx('electric', false, false);
+        return;
+      }
+
+      // 1. Cut-In Banner + Caster Lunge + Species Cry
+      this.showSkillCutIn(actorData ? actorData.nickname : 'Pet', sk.name, elem.icon, cssHex, isUlt, isVoice);
+      if (fromMesh) PMod.triggerAttackAnim(fromMesh);
+      if (actorData) PMod.playPetCry(actorData.speciesId, 'attack');
+
+      // 2. Buff / Self-Support Skills (e.g., Iron Guard)
+      if (!act.damage || act.damage <= 0) {
+        this.playElementalSfx(elemId, false, true);
+        if (fromMesh) {
+          this.spawnBuffAuraVfx(T, fromMesh.position, elem.hex);
+          this.spawnFloatingNumber(fromMesh.position.clone().add(new T.Vector3(0, 3.1, 0)), '🛡️ ' + sk.name.toUpperCase() + '!', '#38bdf8', false);
+        }
+        return;
+      }
+
+      // 3. Impact Callback (fires when spell hits defender)
+      const onImpact = () => {
+        const targetPos = toMesh ? toMesh.position : new T.Vector3(isP1Actor ? 4.6 : -4.6, 0, 0);
+        const subHex = elemId === 'dark' ? 0x22d3ee : (elemId === 'water' ? 0xe0f2fe : 0xfef08a);
+
+        this.spawnShockwaveAndParticles(T, targetPos, elem.hex, subHex, isUlt ? 1.65 : 1.15);
+        this.playElementalSfx(elemId, isUlt, false);
+        this.triggerScreenShake(isUlt || act.elemMult > 1);
+        this.triggerScreenFlash(isUlt ? 'rgba(253,224,71,0.52)' : 'rgba(255,255,255,0.34)', isUlt ? 0.55 : 0.32);
+
+        if (this.impactFlashLight) {
+          this.impactFlashLight.color.setHex(elem.hex);
+          this.impactFlashLight.position.set(targetPos.x, 3.6, 1.5);
+          this.impactFlashTimer = 0.45;
+        }
+
+        // Knockback defender
+        if (isP1Actor) this.p2Recoil = 1.0;
+        else this.p1Recoil = 1.0;
+
+        // Floating Damage Number + Element Advantage / Heal Popup
+        const dmgColor = act.elemMult > 1 ? '#fde047' : (act.elemMult < 1 ? '#94a3b8' : '#fb7185');
+        const dmgTxt = '-' + act.damage + (act.elemMult > 1 ? ' 💥ชนะธาตุ!' : (isUlt ? ' 🔥ULT!' : ''));
+        this.spawnFloatingNumber(targetPos.clone().add(new T.Vector3(0, 3.1, 0)), dmgTxt, dmgColor, isUlt || act.elemMult > 1);
+
+        if ((sk.effect === 'heal' || sk.effect === 'drain') && fromMesh) {
+          this.spawnBuffAuraVfx(T, fromMesh.position, 0x22c55e);
+          this.spawnFloatingNumber(fromMesh.position.clone().add(new T.Vector3(0, 3.2, 0)), '💚 HEAL!', '#4ade80', false);
+        } else if (sk.effect === 'shield' && fromMesh) {
+          this.spawnBuffAuraVfx(T, fromMesh.position, 0x38bdf8);
+          this.spawnFloatingNumber(fromMesh.position.clone().add(new T.Vector3(0, 3.2, 0)), '🛡️ SHIELD!', '#38bdf8', false);
+        }
+      };
+
+      // 4. Choose 3D Spell Choreography by Element
+      const startPos = fromMesh ? fromMesh.position : new T.Vector3(isP1Actor ? -4.6 : 4.6, 0, 0);
+      const endPos = toMesh ? toMesh.position : new T.Vector3(isP1Actor ? 4.6 : -4.6, 0, 0);
+
+      if (elemId === 'electric') {
+        setTimeout(() => this.spawnSkyLightningVfx(T, endPos, isUlt, onImpact), 200);
+      } else if (elemId === 'light') {
+        setTimeout(() => this.spawnOrbitalLightBeamVfx(T, endPos, isUlt, onImpact), 200);
+      } else {
+        this.spawnProjectileSpellVfx(T, startPos, endPos, elemId, isUlt, onImpact);
+      }
+    }
+
+    // ==================== 5. BATTLE HUD, VOICE BOOST & TURN EXECUTION ====================
+    enterBattleHud(matchData) {
+      this.ensureUiInjected();
+      this.matchId = matchData.matchId;
+      this.mode = matchData.mode || 'PVP';
+      this.status = matchData.status || 'ACTIVE';
+      this.turnNumber = matchData.turnNumber || 1;
+      this.activePlayerId = matchData.activePlayerId || '';
+      this.winnerId = matchData.winnerId || '';
+      this.state = matchData.state;
+      this.busy = false;
+      this.voiceBoostReady = false;
+
+      B3D.Assets.Music.playZone('island');
+      document.getElementById('b3dPetBattleHud').classList.remove('hidden');
+      this.mountBattleStage3D();
+      this.updateBattleHud();
+
+      if (this.status === 'FINISHED') {
+        this.settleBattleFinished(this.winnerId, matchData.rewards || null);
+      } else {
+        this.syncPollingState();
+      }
+    }
+
+    exitBattleHud() {
+      this.stopPolling();
+      B3D.Assets.stopMic();
+      this.disposeBattleStage3D();
+      const hud = document.getElementById('b3dPetBattleHud');
+      if (hud) hud.classList.add('hidden');
+      this.status = 'IDLE';
+      this.busy = false;
+      if (B3D.ZoneManager && B3D.ZoneManager.currentZoneId === 'plaza') {
+        B3D.Assets.Music.playZone('plaza');
+      }
+    }
+
+    formatFighterMeta(f) {
+      if (!f) return 'กำลังรอคู่ต่อสู้...';
+      const PD = B3D.Pets.Data;
+      const elem = PD.ELEMENTS[f.element] || PD.ELEMENTS.fire;
+      const tags = [elem.icon + elem.th, 'Lv.' + f.level, 'S' + f.stage];
+      if (f.shield > 0) tags.push('🛡️' + f.shield);
+      if (f.burnTurns > 0) tags.push('🔥Burn');
+      if (f.buffDefTurns > 0) tags.push('⬆️DEF');
+      if (f.stunned) tags.push('⚡Stun');
+      return tags.join(' • ');
+    }
+
+    updateBattleHud() {
+      if (!this.state) return;
+      const PD = B3D.Pets.Data;
+      const myUid = this.getMyUserId();
+      const p1 = this.state.p1;
+      const p2 = this.state.p2;
+
+      const modePill = document.getElementById('b3dPbModePill');
+      modePill.textContent = this.mode === 'PVP' ? '🌐 ONLINE PvP' : (this.mode === 'BOT' ? '🤖 ARENA TRIAL' : '🧪 PRACTICE');
+      document.getElementById('b3dPbTurnPill').textContent = 'TURN ' + this.turnNumber;
+
+      if (p1) {
+        document.getElementById('b3dPbP1Name').textContent = p1.nickname + ' (' + p1.ownerName + ')';
+        document.getElementById('b3dPbP1HpTxt').textContent = p1.hp + '/' + p1.maxHp;
+        document.getElementById('b3dPbP1HpBar').style.width = Math.max(0, Math.round((p1.hp / Math.max(1, p1.maxHp)) * 100)) + '%';
+        document.getElementById('b3dPbP1Meta').textContent = this.formatFighterMeta(p1);
+      }
+
+      if (p2) {
+        document.getElementById('b3dPbP2Name').textContent = p2.nickname + ' (' + p2.ownerName + ')';
+        document.getElementById('b3dPbP2HpTxt').textContent = p2.hp + '/' + p2.maxHp;
+        document.getElementById('b3dPbP2HpBar').style.width = Math.max(0, Math.round((p2.hp / Math.max(1, p2.maxHp)) * 100)) + '%';
+        document.getElementById('b3dPbP2Meta').textContent = this.formatFighterMeta(p2);
+      } else {
+        document.getElementById('b3dPbP2Name').textContent = '⏳ รอคู่ต่อสู้เข้าห้อง...';
+        document.getElementById('b3dPbP2HpTxt').textContent = '-/-';
+        document.getElementById('b3dPbP2HpBar').style.width = '0%';
+        document.getElementById('b3dPbP2Meta').textContent = 'Room: ' + this.matchId;
+      }
+
+      const logs = this.state.log || [];
+      document.getElementById('b3dPbLog').textContent = logs.length ? logs[logs.length - 1] : 'เริ่มการประลอง!';
+
+      const waitBox = document.getElementById('b3dPbWaitBox');
+      const resBox = document.getElementById('b3dPbResultBox');
+      const cmdDeck = document.getElementById('b3dPbCommandDeck');
+
+      const isMyTurn = this.status === 'ACTIVE' && this.activePlayerId === myUid && !this.busy;
+      waitBox.classList.toggle('hidden', this.status === 'FINISHED' || isMyTurn);
+      resBox.classList.toggle('hidden', this.status !== 'FINISHED');
+      cmdDeck.classList.toggle('hidden', !isMyTurn);
+
+      if (this.status === 'WAITING') {
+        document.getElementById('b3dPbWaitTitle').textContent = '⏳ กำลังรอผู้เล่นอื่นเข้าจับคู่ Online PvP...';
+        document.getElementById('b3dPbRoomCode').textContent = 'รหัสห้อง: ' + this.matchId + ' (อีกเครื่องกดเข้า Colosseum จะเห็นห้องนี้ทันที)';
+      } else if (this.status === 'ACTIVE' && !isMyTurn) {
+        document.getElementById('b3dPbWaitTitle').textContent = this.busy ? '⚡ กำลังปล่อยสกิลและคำนวณผล...' : '⏳ ตาของคู่ต่อสู้ กำลังรอเลือกสกิล...';
+        document.getElementById('b3dPbRoomCode').textContent = 'ซิงก์สถานะอัตโนมัติทุก 2.5 วินาที';
+      }
+
+      if (isMyTurn) {
+        const myFighter = p1 && p1.ownerId === myUid ? p1 : p2;
+        const oppFighter = p1 && p1.ownerId === myUid ? p2 : p1;
+        const grid = document.getElementById('b3dPbSkillsGrid');
+        const sp = PD.SPECIES[myFighter.speciesId] || PD.SPECIES.ember_pup;
+
+        const vSt = document.getElementById('b3dPbVoiceStatus');
+        const vBtn = document.getElementById('b3dPbVoiceBtn');
+        if (this.voiceBoostReady) {
+          vSt.textContent = '🔥 VOICE BOOST พร้อมใช้งาน (+20% ATK ในเทิร์นนี้!)';
+          vBtn.disabled = true;
+          vBtn.textContent = '✅ +20% พร้อม!';
+        } else {
+          vSt.textContent = '🎙️ พูดคำว่า "' + sp.vocab.word.toUpperCase() + '" (' + sp.vocab.meaning + ') เพื่อบัฟ +20%!';
+          vBtn.disabled = false;
+          vBtn.textContent = '🎙️ พูดบัฟ +20%';
+        }
+
+        grid.innerHTML = '';
+        (myFighter.skills || []).forEach((sid) => {
+          const sk = PD.SKILLS[sid];
+          if (!sk) return;
+          const cdLeft = (myFighter.cooldowns && myFighter.cooldowns[sid]) || 0;
+          const el = PD.ELEMENTS[sk.element] || PD.ELEMENTS.fire;
+          const mult = oppFighter ? PD.getElementMultiplier(sk.element, oppFighter.element) : 1.0;
+          const advHtml = mult > 1 ? '<span class="text-emerald-300">↑ชนะธาตุ</span>' : (mult < 1 ? '<span class="text-rose-300">↓แพ้ธาตุ</span>' : '');
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = cdLeft > 0;
+          btn.className = 'p-2 rounded-xl border text-left transition ' +
+            (cdLeft > 0
+              ? 'bg-slate-900 border-slate-700 opacity-45 cursor-not-allowed'
+              : (sk.power >= 55
+                  ? 'bg-gradient-to-r from-amber-700 to-rose-700 hover:brightness-110 border-yellow-300'
+                  : 'bg-slate-800 hover:bg-indigo-700 border-slate-600 hover:border-yellow-300'));
+          btn.innerHTML =
+            '<div class="flex justify-between items-center text-[11px] font-black text-white"><span>' + el.icon + ' ' + esc(sk.name) + '</span>' + (cdLeft > 0 ? '<span class="text-amber-300">CD ' + cdLeft + '</span>' : '') + '</div>' +
+            '<div class="flex justify-between items-center text-[9px] text-slate-200 mt-0.5"><span>' + (sk.power > 0 ? 'PWR ' + sk.power : 'BUFF') + '</span>' + advHtml + '</div>';
+          btn.onclick = () => this.useSkill(sid);
+          grid.appendChild(btn);
+        });
+      }
+    }
+
+    triggerVoiceBoost() {
+      if (this.voiceBoostReady || !this.state) return;
+      const myUid = this.getMyUserId();
+      const myFighter = this.state.p1 && this.state.p1.ownerId === myUid ? this.state.p1 : this.state.p2;
+      const sp = B3D.Pets.Data.SPECIES[myFighter.speciesId] || B3D.Pets.Data.SPECIES.ember_pup;
+      const targetWord = sp.vocab.word;
+      const stEl = document.getElementById('b3dPbVoiceStatus');
+
+      B3D.Assets.listenVoice(
+        targetWord,
+        (ok, heard) => {
+          if (ok) {
+            this.voiceBoostReady = true;
+            B3D.Assets.playSfx('hatch');
+            B3D.Pets.Manager.grantPetXp(myFighter.petUid, 18, { wordLearned: true, voiceCrit: true });
+            const myMesh = this.state.p1 && this.state.p1.ownerId === myUid ? this.meshP1 : this.meshP2;
+            const eng = B3D.ZoneManager && B3D.ZoneManager.engine;
+            if (myMesh && eng && eng.THREE) {
+              this.spawnBuffAuraVfx(eng.THREE, myMesh.position, 0xf472b6);
+              this.spawnFloatingNumber(myMesh.position.clone().add(new eng.THREE.Vector3(0, 3.2, 0)), '🎙️ +20% ATK!', '#f472b6', true);
+            }
+            this.updateBattleHud();
+          } else {
+            if (stEl) stEl.textContent = '🎙️ ได้ยิน "' + heard + '" — ลองพูด "' + targetWord + '" อีกครั้ง หรือกดสกิลได้เลย!';
+          }
+        },
+        (msg) => { if (stEl) stEl.textContent = msg; }
+      );
+    }
+
+    async useSkill(skillId) {
+      if (this.busy || this.status !== 'ACTIVE') return;
+      this.busy = true;
+      const boostUsed = this.voiceBoostReady;
+      this.voiceBoostReady = false;
+      B3D.Assets.stopMic();
+      this.updateBattleHud();
+
+      if (this.authoritative && typeof window.apiCall === 'function') {
+        try {
+          const res = await window.apiCall('pet_pvp_submit_turn', {
+            matchId: this.matchId,
+            skillId,
+            voiceBoost: boostUsed
+          });
+          if (!res || !res.ok || !res.data) throw new Error((res && res.message) || 'ส่งเทิร์นไม่สำเร็จ');
+          const d = res.data;
+          const actions = d.actions || [];
+
+          // เล่นท่าฝั่งผู้เล่นก่อน แล้วค่อยเว้นจังหวะให้ Bot สวนกลับแบบเร้าใจ
+          if (actions[0]) this.playActionVfx(actions[0]);
+
+          const hasBotCounter = Boolean(actions[1]);
+          const delayMs = hasBotCounter ? 1050 : 650;
+
+          if (hasBotCounter) {
+            setTimeout(() => {
+              if (this.stageGroup) this.playActionVfx(actions[1]);
+            }, 900);
+          }
+
+          setTimeout(() => {
+            this.state = d.state;
+            this.turnNumber = d.turnNumber;
+            this.activePlayerId = d.activePlayerId;
+            this.status = d.status;
+            this.winnerId = d.winnerId || '';
+            this.busy = false;
+            this.updateBattleHud();
+
+            if (this.status === 'FINISHED') {
+              setTimeout(() => this.settleBattleFinished(this.winnerId, d.rewards || null), 650);
+            } else {
+              this.syncPollingState();
+            }
+          }, delayMs + (hasBotCounter ? 450 : 0));
+          return;
+        } catch (err) {
+          this.busy = false;
+          const eng = B3D.ZoneManager.engine;
+          if (eng) eng.showBanner('⚠️ ' + err.message, 'bg-rose-600 text-white');
+          this.updateBattleHud();
+          return;
+        }
+      }
+
+      this.resolveLocalPracticeTurn(skillId, boostUsed);
+    }
+
+    resolveLocalPracticeTurn(skillId, voiceBoost) {
+      const PD = B3D.Pets.Data;
+      const runOne = (atk, def, sid, vBoost) => {
+        const sk = PD.SKILLS[sid] || PD.SKILLS.quick_bite;
+        Object.keys(atk.cooldowns).forEach((k) => { if (atk.cooldowns[k] > 0) atk.cooldowns[k]--; });
+        atk.cooldowns[sk.id] = sk.cd;
+        let dmg = 0;
+        const mult = PD.getElementMultiplier(sk.element, def.element);
+        if (sk.power > 0) {
+          const raw = (atk.atk * (sk.power / 24)) - (def.def * (def.buffDefTurns > 0 ? 0.56 : 0.42));
+          dmg = Math.max(8, Math.round(raw * mult * (vBoost ? 1.2 : 1.0)));
+          if (def.shield > 0) { const ab = Math.min(def.shield, dmg); def.shield -= ab; dmg -= ab; }
+          def.hp = Math.max(0, def.hp - dmg);
+        }
+        if (sk.effect === 'heal') atk.hp = Math.min(atk.maxHp, atk.hp + Math.round(atk.maxHp * 0.14));
+        if (sk.effect === 'shield') atk.shield += Math.round(atk.maxHp * 0.18);
+        if (sk.effect === 'defUp') atk.buffDefTurns = 2;
+        if (sk.effect === 'drain' && dmg > 0) atk.hp = Math.min(atk.maxHp, atk.hp + Math.round(dmg * 0.35));
+        if (atk.buffDefTurns > 0) atk.buffDefTurns--;
+        return {
+          actorId: atk.ownerId, skillId: sk.id, element: sk.element, damage: dmg, elemMult: mult,
+          text: atk.nickname + ' ใช้ ' + sk.name + (vBoost ? ' 🎙️Voice+20%' : '') + (dmg > 0 ? (' -' + dmg + ' HP') : '!')
+        };
+      };
+
+      const act1 = runOne(this.state.p1, this.state.p2, skillId, voiceBoost);
+      this.state.log.push(act1.text);
+      this.playActionVfx(act1);
+
+      if (this.state.p2.hp <= 0) {
+        this.status = 'FINISHED';
+        this.winnerId = this.state.p1.ownerId;
+        this.busy = false;
+        this.updateBattleHud();
+        setTimeout(() => this.settleBattleFinished(this.winnerId, null), 800);
+        return;
+      }
+
+      setTimeout(() => {
+        if (this.status !== 'ACTIVE') return;
+        const ready = this.state.p2.skills.filter((s) => (this.state.p2.cooldowns[s] || 0) <= 0);
+        const pick = ready.length ? ready[Math.floor(Math.random() * ready.length)] : this.state.p2.skills[0];
+        const act2 = runOne(this.state.p2, this.state.p1, pick, false);
+        this.state.log.push(act2.text);
+        this.playActionVfx(act2);
+        this.turnNumber += 1;
+
+        setTimeout(() => {
+          if (this.state.p1.hp <= 0) {
+            this.status = 'FINISHED';
+            this.winnerId = this.state.p2.ownerId;
+            this.busy = false;
+            this.updateBattleHud();
+            setTimeout(() => this.settleBattleFinished(this.winnerId, null), 750);
+          } else {
+            this.busy = false;
+            this.updateBattleHud();
+          }
+        }, 550);
+      }, 950);
+    }
+
+    // ==================== 6. ONLINE PVP POLLING ====================
+    syncPollingState() {
+      this.stopPolling();
+      if (!this.authoritative || this.status === 'FINISHED') return;
+      const myUid = this.getMyUserId();
+      const shouldPoll = this.status === 'WAITING' || (this.status === 'ACTIVE' && this.activePlayerId !== myUid);
+      if (!shouldPoll) return;
+
+      this.pollTimer = setInterval(async () => {
+        if (this.busy || !this.matchId) return;
+        try {
+          const res = await window.apiCall('pet_pvp_get_state', { matchId: this.matchId });
+          if (!res || !res.ok || !res.data) return;
+          const d = res.data;
+          const hadP2 = Boolean(this.state && this.state.p2);
+          const turnChanged = d.turnNumber !== this.turnNumber || d.status !== this.status || d.activePlayerId !== this.activePlayerId;
+
+          this.state = d.state;
+          this.status = d.status;
+          this.turnNumber = d.turnNumber;
+          this.activePlayerId = d.activePlayerId;
+          this.winnerId = d.winnerId || '';
+
+          if (!hadP2 && this.state && this.state.p2) {
+            this.mountBattleStage3D();
+            B3D.Assets.playSfx('portal');
+          }
+          if (turnChanged && this.state && this.state.lastAction) {
+            this.playActionVfx(this.state.lastAction);
+          }
+          this.updateBattleHud();
+
+          if (this.status === 'FINISHED') {
+            this.stopPolling();
+            this.settleBattleFinished(this.winnerId, null);
+          } else if (this.status === 'ACTIVE' && this.activePlayerId === myUid) {
+            this.stopPolling();
+          }
+        } catch (e) {}
+      }, 2500);
+    }
+
+    stopPolling() {
+      if (this.pollTimer) {
+        clearInterval(this.pollTimer);
+        this.pollTimer = null;
+      }
+    }
+
+    // ==================== 7. SETTLE REWARDS, STATS & FORFEIT ====================
+    async settleBattleFinished(winnerId, serverRewards) {
+      this.stopPolling();
+      const myUid = this.getMyUserId();
+      const isDraw = winnerId === 'DRAW';
+      const isWin = winnerId === myUid;
+      const outcome = isDraw ? 'draw' : (isWin ? 'win' : 'lose');
+
+      const myRew = (serverRewards && serverRewards[myUid]) || {
+        outcome,
+        ratingDelta: this.authoritative ? (isWin ? 14 : -6) : 0,
+        xp: isWin ? 45 : 20,
+        gold: isWin ? 40 : 15,
+        petXp: isWin ? 55 : 25
+      };
+
+      if (!this.settledMatches.has(this.matchId)) {
+        this.settledMatches.add(this.matchId);
+        const PM = B3D.Pets.Manager;
+        const ap = PM.ensureStore();
+        const eq = PM.getEquippedPet();
+
+        if (eq) {
+          eq.battleStats[outcome === 'win' ? 'wins' : (outcome === 'lose' ? 'losses' : 'draws')] += 1;
+          PM.grantPetXp(eq.petUid, myRew.petXp || 30, { trainingSession: true });
+        }
+        if (myRew.newRating) ap.ranked.rating = myRew.newRating;
+        ap.ranked[outcome === 'win' ? 'wins' : (outcome === 'lose' ? 'losses' : 'draws')] += 1;
+        ap.ranked.history.unshift({
+          matchId: this.matchId,
+          mode: this.mode,
+          p1Name: this.state && this.state.p1 ? this.state.p1.ownerName : 'You',
+          p2Name: this.state && this.state.p2 ? this.state.p2.ownerName : 'Bot',
+          winnerId: winnerId || '-'
+        });
+        if (ap.ranked.history.length > 20) ap.ranked.history.length = 20;
+        B3D.DataStore.save();
+
+        await B3D.DataStore.claimReward('petbat_' + this.matchId, {
+          zoneId: 'plaza',
+          title: 'Pet Battle (' + this.mode + ' — ' + outcome.toUpperCase() + ')',
+          status: isWin ? 'success' : 'failed',
+          xp: myRew.xp || 20,
+          gold: myRew.gold || 15
+        });
+      }
+
+      const PMod = B3D.Pets.Models;
+      const eng = B3D.ZoneManager && B3D.ZoneManager.engine;
+      if (isWin && this.meshP1) {
+        PMod.triggerEmote(this.meshP1, 'cheer');
+        if (eng && eng.THREE) this.spawnShockwaveAndParticles(eng.THREE, this.meshP1.position, 0xfacc15, 0x38bdf8, 1.5);
+      }
+      B3D.Assets.Music.setSituation(isWin ? 'victory' : 'defeat');
+      B3D.Assets.playSfx(isWin ? 'hatch' : 'oof');
+
+      document.getElementById('b3dPbResTitle').textContent = isWin
+        ? '🏆 VICTORY! ชนะการประลอง!'
+        : (isDraw ? '🤝 DRAW! เสมอกันอย่างดุเดือด!' : '💪 DEFEAT! ฝึกคู่หูแล้วกลับมาแก้มือ!');
+      const rateTxt = myRew.ratingDelta ? (' • Rating ' + (myRew.ratingDelta > 0 ? '+' : '') + myRew.ratingDelta) : '';
+      document.getElementById('b3dPbResDetail').textContent =
+        '+' + (myRew.xp || 0) + ' Player XP • +' + (myRew.gold || 0) + ' Gold • +' + (myRew.petXp || 0) + ' Pet XP' + rateTxt;
+      this.updateBattleHud();
+    }
+
+    async handleForfeitOrExit() {
+      if (this.status === 'FINISHED' || this.status === 'IDLE') {
+        this.exitBattleHud();
+        return;
+      }
+      if (!confirm('ต้องการออกจากสนามประลองตอนนี้ใช่ไหมครับ?')) return;
+      if (this.authoritative && this.matchId && typeof window.apiCall === 'function') {
+        try { await window.apiCall('pet_pvp_forfeit', { matchId: this.matchId }); } catch (e) {}
+      }
+      this.exitBattleHud();
+    }
+  }
+
+  B3D.Pets.Battle = new PetBattleController();
+})();
