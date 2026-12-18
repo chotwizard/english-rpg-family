@@ -404,6 +404,9 @@
   }
 
   function buildPetModel3D(petType, colorHex) {
+    if (B3D.Pets && B3D.Pets.Models && typeof B3D.Pets.Models.buildAdvancedPet3D === 'function') {
+      return B3D.Pets.Models.buildAdvancedPet3D(petType, colorHex);
+    }
     const T = window.THREE;
     const g = new T.Group();
     const spec = PET_TYPES_3D.find((p) => p.id === petType) || PET_TYPES_3D[0];
