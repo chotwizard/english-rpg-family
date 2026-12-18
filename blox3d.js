@@ -1565,17 +1565,27 @@
       const allowToHub = B3D.TeleportManager.canTeleport('island', 'plaza');
       assert('2. Block Cross-Zone Teleport', !blockCross.ok && allowFromHub.ok && allowToHub.ok, 'forest→desert ถูกบล็อกถูกต้อง');
 
-      // 3. Duplicate Reward Guard & Data Persistence
+      // 3. Duplicate Reward Guard & Data Persistence (ทดสอบทั้งกดรัวพร้อมกันและเรียกซ้ำ โดยไม่ส่ง Gold ปลอมขึ้น Sheets)
       const store = B3D.DataStore;
       const beforeGold = store.get().stats.gold;
       const testClaimId = 'selftest_claim_' + Date.now();
-      const r1 = await store.claimReward(testClaimId, { zoneId: 'plaza', logQuest: false, xp: 0, gold: 10 });
-      const r2 = await store.claimReward(testClaimId, { zoneId: 'plaza', logQuest: false, xp: 0, gold: 10 });
+      const [r1, r2] = await Promise.all([
+        store.claimReward(testClaimId, { zoneId: 'plaza', logQuest: false, skipSync: true, xp: 0, gold: 10 }),
+        store.claimReward(testClaimId, { zoneId: 'plaza', logQuest: false, skipSync: true, xp: 0, gold: 10 })
+      ]);
+      const r3 = await store.claimReward(testClaimId, { zoneId: 'plaza', logQuest: false, skipSync: true, xp: 0, gold: 10 });
       const afterGold = store.get().stats.gold;
-      // คืนค่า Gold เดิมหลังทดสอบ
+      // คืนค่า Gold และลบ claimId ที่ใช้ทดสอบออกให้สะอาด
       store.get().stats.gold = beforeGold;
+      delete store.get().claimedRewards[testClaimId];
       store.save();
-      assert('3. Duplicate Reward Guard', r1.applied && r2.duplicate && afterGold === beforeGold + 10, 'กันรับรางวัลซ้ำ 100%');
+      const appliedCount = [r1, r2, r3].filter((r) => r.applied).length;
+      const dupCount = [r1, r2, r3].filter((r) => r.duplicate).length;
+      assert(
+        '3. Duplicate Reward Guard',
+        appliedCount === 1 && dupCount === 2 && afterGold === beforeGold + 10,
+        'รับจริง ' + appliedCount + ' ครั้ง / บล็อกซ้ำ ' + dupCount + ' ครั้ง (' + beforeGold + '→' + afterGold + ')'
+      );
 
       // 4. Independent Scene Isolation (Plaza -> Forest -> Plaza)
       const plazaScene1 = B3D.ZoneManager.scene;
