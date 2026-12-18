@@ -1,13 +1,12 @@
 /**
- * blox3d/core/dataStore.js
- * Central Player Data Store + v9->v10 Migration + Idempotent RewardGuard
+ * blox3d/core/dataStore.js (v11.1 — Global let Scope Fix + Safe Guest Migration)
+ * Central Player Data Store + v9/guest -> v10/v11 Migration + Idempotent RewardGuard
  */
 (function () {
   'use strict';
 
   const B3D = (window.Blox3D = window.Blox3D || {});
 
-  // เมทาดาทาของ Hub และทั้ง 6 โซนอิสระ (ใช้ร่วมกันทั้ง Plaza, TeleportManager และ HUD)
   B3D.ZONE_META = {
     plaza: {
       id: 'plaza',
@@ -92,18 +91,50 @@
 
   const inFlightClaims = new Set();
 
+  // อ่านตัวแปร global จาก index.html อย่างปลอดภัย (รองรับทั้ง let และ window.*)
+  function getHostProfile() {
+    try {
+      if (typeof playerProfile !== 'undefined' && playerProfile) return playerProfile;
+    } catch (e) {}
+    return window.playerProfile || null;
+  }
+
+  function getHostIsKid() {
+    try {
+      if (typeof isKidMode !== 'undefined') return Boolean(isKidMode);
+    } catch (e) {}
+    return Boolean(window.isKidMode);
+  }
+
   function getUserId() {
-    return (typeof window.activeUserId !== 'undefined' && window.activeUserId) ? String(window.activeUserId) : 'guest';
+    try {
+      if (typeof activeUserId !== 'undefined' && activeUserId) return String(activeUserId);
+      if (typeof authSession !== 'undefined' && authSession && authSession.member && authSession.member.userId) {
+        return String(authSession.member.userId);
+      }
+      if (typeof playerProfile !== 'undefined' && playerProfile && playerProfile.userId) {
+        return String(playerProfile.userId);
+      }
+    } catch (e) {}
+    if (window.activeUserId) return String(window.activeUserId);
+    return 'guest';
   }
 
   function getDisplayName() {
-    if (window.playerProfile && window.playerProfile.playerName) return String(window.playerProfile.playerName);
-    if (window.playerProfile && window.playerProfile.displayName) return String(window.playerProfile.displayName);
-    return getUserId() === 'guest' ? 'Blox Hero' : getUserId();
+    const hp = getHostProfile();
+    if (hp && hp.playerName) return String(hp.playerName);
+    if (hp && hp.displayName) return String(hp.displayName);
+    try {
+      if (typeof authSession !== 'undefined' && authSession && authSession.member && authSession.member.displayName) {
+        return String(authSession.member.displayName);
+      }
+    } catch (e) {}
+    const uid = getUserId();
+    return uid === 'guest' ? 'Blox Hero' : uid;
   }
 
-  function getV10Key() {
-    return 'blox3d_save_v10_' + getUserId();
+  function getV10Key(uidOverride) {
+    return 'blox3d_save_v10_' + (uidOverride || getUserId());
   }
 
   function getV9Key() {
@@ -111,8 +142,8 @@
   }
 
   function createDefaultData() {
-    const p = window.playerProfile || {};
-    const defaultAge = (typeof window.isKidMode !== 'undefined' && window.isKidMode) ? 'kids' : 'pro';
+    const p = getHostProfile() || {};
+    const defaultAge = getHostIsKid() ? 'kids' : 'pro';
     return {
       version: 10,
       profile: {
@@ -128,8 +159,8 @@
         hpMax: 100
       },
       inventory: {
-        items: [],        // [{ id, name, icon, qty }]
-        pendingEgg: null, // ไข่ที่ขโมยจาก Desert รอนำมาฟักที่ Blox Plaza
+        items: [],
+        pendingEgg: null,
         fruitIdx: 0
       },
       pets: {
@@ -145,9 +176,9 @@
         obby: { obbyWins: 0, bestFloor: 0, clears: 0 },
         pier: { fishCaught: 0, species: [], clears: 0 }
       },
-      questHistory: [],   // จำกัดเก็บล่าสุด 50 รายการ
-      achievements: [],   // [achievementId]
-      claimedRewards: {}  // { [claimId]: timestamp } ป้องกันรับรางวัลซ้ำ
+      questHistory: [],
+      achievements: [],
+      claimedRewards: {}
     };
   }
 
@@ -176,36 +207,41 @@
     }
 
     load() {
+      const uid = getUserId();
       const def = createDefaultData();
       try {
-        const rawV10 = localStorage.getItem(getV10Key());
+        const rawV10 = localStorage.getItem(getV10Key(uid));
         if (rawV10) {
           this.data = deepMergeDefaults(def, JSON.parse(rawV10));
         } else {
-          // ย้ายข้อมูลจาก v9 เดิมโดยไม่ให้ข้อมูลหาย
-          const rawV9 = localStorage.getItem(getV9Key());
-          if (rawV9) {
-            const old = JSON.parse(rawV9);
-            def.profile.ageMode = old.ageMode || def.profile.ageMode;
-            def.inventory.fruitIdx = Number(old.fruitIdx) || 0;
-            def.pets.equippedType = old.petType || 'dragon';
-            def.pets.colorHex = Number(old.petColor) || 0xfacc15;
-            def.zoneProgress.forest.nightNum = Number(old.nightNum) || 1;
-            def.zoneProgress.forest.campLevel = Number(old.campLevel) || 1;
-            def.zoneProgress.desert.eggsHatched = Number(old.eggsHatched) || 0;
-            def.zoneProgress.island.bossesDefeated = Number(old.bossesDefeated) || 0;
-            def.zoneProgress.cafe.cafeServed = Number(old.cafeServed) || 0;
-            def.zoneProgress.obby.obbyWins = Number(old.obbyWins) || 0;
-            def.zoneProgress.pier.fishCaught = Number(old.fishCaught) || 0;
+          // ย้ายเซฟที่เคยบันทึกใต้ guest มาเป็นไอดีจริงอัตโนมัติ (ไม่ให้สัตว์เลี้ยงที่ปั้นไว้หาย)
+          const rawGuest = uid !== 'guest' ? localStorage.getItem(getV10Key('guest')) : null;
+          if (rawGuest) {
+            this.data = deepMergeDefaults(def, JSON.parse(rawGuest));
+          } else {
+            const rawV9 = localStorage.getItem(getV9Key());
+            if (rawV9) {
+              const old = JSON.parse(rawV9);
+              def.profile.ageMode = old.ageMode || def.profile.ageMode;
+              def.inventory.fruitIdx = Number(old.fruitIdx) || 0;
+              def.pets.equippedType = old.petType || 'dragon';
+              def.pets.colorHex = Number(old.petColor) || 0xfacc15;
+              def.zoneProgress.forest.nightNum = Number(old.nightNum) || 1;
+              def.zoneProgress.forest.campLevel = Number(old.campLevel) || 1;
+              def.zoneProgress.desert.eggsHatched = Number(old.eggsHatched) || 0;
+              def.zoneProgress.island.bossesDefeated = Number(old.bossesDefeated) || 0;
+              def.zoneProgress.cafe.cafeServed = Number(old.cafeServed) || 0;
+              def.zoneProgress.obby.obbyWins = Number(old.obbyWins) || 0;
+              def.zoneProgress.pier.fishCaught = Number(old.fishCaught) || 0;
+            }
+            this.data = def;
           }
-          this.data = def;
           this.save();
         }
       } catch (e) {
         this.data = def;
       }
 
-      // ซิงก์ค่า Profile หลักจาก index.html หากล็อกอินแล้ว
       this.syncFromHostProfile();
       this.evaluateAchievements();
       this.save();
@@ -214,10 +250,18 @@
 
     syncFromHostProfile() {
       if (!this.data) return;
-      this.data.profile.userId = getUserId();
+      const uid = getUserId();
+      this.data.profile.userId = uid;
       this.data.profile.displayName = getDisplayName();
-      if (window.playerProfile) {
-        const hp = window.playerProfile;
+
+      if (this.data.advancedPets && Array.isArray(this.data.advancedPets.roster)) {
+        this.data.advancedPets.roster.forEach((p) => {
+          if (p && (!p.ownerId || p.ownerId === 'guest')) p.ownerId = uid;
+        });
+      }
+
+      const hp = getHostProfile();
+      if (hp) {
         if (typeof hp.level === 'number' && hp.level > this.data.stats.level) this.data.stats.level = hp.level;
         if (typeof hp.xp === 'number' && hp.xp > this.data.stats.xp) this.data.stats.xp = hp.xp;
         if (typeof hp.gold === 'number') this.data.stats.gold = Math.max(0, Number(hp.gold) || 0);
@@ -227,7 +271,6 @@
     save() {
       if (!this.data) return;
       this.data.profile.updatedAt = Date.now();
-      // ตัดประวัติ Claim เก่าเกิน 200 รายการเพื่อคุมขนาด localStorage
       const keys = Object.keys(this.data.claimedRewards);
       if (keys.length > 200) {
         keys.sort((a, b) => this.data.claimedRewards[a] - this.data.claimedRewards[b])
@@ -296,9 +339,6 @@
       return 'ผ่าน ' + (zp.clears || 0) + ' ครั้ง';
     }
 
-    /**
-     * RewardGuard: ป้องกันรับรางวัลซ้ำด้วย claimId + inFlight Lock
-     */
     async claimReward(claimId, opts) {
       const d = this.get();
       const cid = String(claimId || '').trim();
@@ -313,7 +353,6 @@
         const xpGain = Math.max(0, Math.round(Number(opts.xp) || 0));
         const goldGain = Math.max(0, Math.round(Number(opts.gold) || 0));
 
-        // บันทึกสิทธิ์ทันทีแบบ Atomic ฝั่ง Client ก่อนยิง API
         d.claimedRewards[cid] = Date.now();
         d.stats.gold += goldGain;
         d.stats.xp += xpGain;
@@ -345,7 +384,6 @@
         const newAchievements = this.evaluateAchievements();
         this.save();
 
-        // ซิงก์รางวัลกับ Google Apps Script Backend ของ index.html (ข้ามเมื่อรัน Self-Test)
         if (!opts.skipSync && (xpGain > 0 || goldGain > 0 || (opts.srs && opts.srs.length > 0)) && typeof window.apiCall === 'function') {
           try {
             const res = await window.apiCall('save_session_results', {
@@ -362,9 +400,9 @@
               this.save();
             }
           } catch (netErr) {
-            // Fallback อัปเดต UI ทองบนหน้าเว็บเมื่อออฟไลน์
-            if (window.playerProfile) {
-              window.playerProfile.gold = d.stats.gold;
+            const hp = getHostProfile();
+            if (hp) {
+              hp.gold = d.stats.gold;
               const gv = document.getElementById('goldVal');
               if (gv) gv.textContent = d.stats.gold;
             }
