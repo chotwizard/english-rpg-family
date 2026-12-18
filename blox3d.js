@@ -1,25 +1,30 @@
 /**
  * =====================================================================
- * BLOX3D MEGA OPEN WORLD ENGINE (blox3d.js v10.0 — Modular Hub + 6 Worlds)
- * Drop-in Entry Loader, 3D Runtime Core, HUD, Audio Controls & Test Suite
+ * BLOX3D MEGA OPEN WORLD ENGINE (blox3d.js v11.0 — 5x Plaza + Advanced Pets)
+ * Drop-in Entry Loader, 3D Runtime Core, 7-State Pet Rig, Audio & 10-Point QA Suite
  * Compatible with English RPG Mastery - Family Edition (GitHub Pages)
  * =====================================================================
  */
 (function () {
   'use strict';
 
-  const VERSION = '10.0';
+  const VERSION = '11.0';
   const THREE_CDNS = [
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
     'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
   ];
 
-  // ลำดับโหลดโมดูลตาม Dependency (ห้ามสลับลำดับ)
+  // ลำดับโหลดโมดูลครบ 16 ไฟล์ตาม Dependency (ห้ามสลับลำดับ)
   const MODULE_SCRIPTS = [
     './blox3d/core/dataStore.js',
     './blox3d/core/assets.js',
     './blox3d/core/multiplayer.js',
     './blox3d/core/teleportAndZoneManager.js',
+    './blox3d/pets/petData.js',
+    './blox3d/pets/petManager.js',
+    './blox3d/pets/petModels.js',
+    './blox3d/pets/petBattle.js',
+    './blox3d/pets/petUI.js',
     './blox3d/zones/plazaZone.js',
     './blox3d/zones/forestZone.js',
     './blox3d/zones/desertZone.js',
@@ -36,12 +41,11 @@
   let isFullscreen3d = false;
   let savedScrollY3d = 0;
 
-  // Input state (shared with keyboard, multi-touch joystick & camera orbit)
   const keys3d = {};
   const joy3d = { active: false, id: null, dx: 0, dy: 0 };
   const orbit3d = { active: false, id: null, lastX: 0 };
 
-  // ==================== 1. DYNAMIC LOADER (THREE.JS + MODULES) ====================
+  // ==================== 1. DYNAMIC LOADER ====================
   function loadScriptOnce(src) {
     if (loadedScripts.has(src)) return Promise.resolve();
     return new Promise((resolve, reject) => {
@@ -98,7 +102,7 @@
     const st = document.createElement('style');
     st.id = 'blox3dStyles';
     st.textContent = [
-      '#b3dViewportWrap { height: 500px; }',
+      '#b3dViewportWrap { height: 510px; }',
       '@media (orientation: landscape) and (max-height: 540px) {',
       '  #b3dViewportWrap:not(.b3d-fullscreen-active) {',
       '    height: calc(100dvh - 74px) !important; min-height: 240px !important; max-height: 430px !important;',
@@ -138,9 +142,9 @@
         '<div class="min-w-0">' +
           '<div class="flex items-center gap-1.5 flex-wrap">' +
             '<span class="font-extrabold text-white text-sm sm:text-base drop-shadow">🌍 Blox3D Mega Open World</span>' +
-            '<span class="px-1.5 py-0.5 text-[9px] font-black rounded-md bg-yellow-300 text-slate-950">v10.0 Hub + 6 โลกอิสระ!</span>' +
+            '<span class="px-1.5 py-0.5 text-[9px] font-black rounded-md bg-yellow-300 text-slate-950">v11.0 Plaza 5× + Pet PvP!</span>' +
           '</div>' +
-          '<div class="text-xs text-cyan-50 truncate">Blox Plaza • ป่า 99 คืน • ขโมยไข่ • บอส 3 เฟส • คาเฟ่ • Obby • ตกปลา + เพลงไดนามิก!</div>' +
+          '<div class="text-xs text-cyan-50 truncate">Blox Plaza 5× • สัตว์เลี้ยง 12 สายพันธุ์/วิวัฒนาการ 4 ขั้น • Pet Battle PvP • 6 โลกอิสระ!</div>' +
         '</div>' +
       '</div>' +
       '<span class="text-2xl font-black text-yellow-200 shrink-0">▶</span>';
@@ -187,7 +191,7 @@
       // TOP BAR OUTSIDE VIEWPORT
       '<div class="rounded-2xl bg-slate-900/95 border-2 border-cyan-400/50 p-2.5 flex items-center justify-between gap-2 shadow-xl">',
         '<button type="button" id="b3dBackBtn" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-extrabold text-white shrink-0">🏠 หน้าหลัก</button>',
-        '<div id="b3dZoneName" class="text-xs sm:text-sm font-extrabold text-yellow-300 truncate">🏠 Blox Plaza (Main Hub)</div>',
+        '<div id="b3dZoneName" class="text-xs sm:text-sm font-extrabold text-yellow-300 truncate">🏙️ Blox Plaza 5× (Main Hub)</div>',
         '<div class="flex items-center gap-1.5 shrink-0">',
           '<select id="b3dAgeSel" class="px-2 py-1 rounded-lg bg-slate-800 border border-cyan-400/50 text-[11px] font-bold text-white">',
             '<option value="toddler">👶 2 ขวบ</option>',
@@ -203,10 +207,9 @@
         '<div id="b3dCanvasMount" class="w-full h-full"></div>',
         '<div id="b3dLabelsLayer" class="absolute inset-0 pointer-events-none overflow-hidden z-10"></div>',
 
-        // TOP OVERLAY HUD: PLAYER STATS + HUB WARP / EXIT + AUDIO CONTROLS + FULLSCREEN
+        // TOP OVERLAY HUD
         '<div id="b3dTopHud" class="absolute top-2 inset-x-2 z-20 space-y-1.5 pointer-events-none">',
           '<div class="flex items-center justify-between gap-1.5 flex-wrap">',
-            // LEFT: HUB WARP BUTTON (ONLY IN PLAZA) OR EXIT TO PLAZA BUTTON (ONLY IN ZONES) + PLAYER PROFILE CHIP
             '<div class="flex items-center gap-1 pointer-events-auto flex-wrap">',
               '<button type="button" id="b3dBtnWarpMap" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-110 text-slate-950 text-[11px] font-black shadow-lg">🗺️ วาร์ป 6 โซน</button>',
               '<button type="button" id="b3dBtnExitZone" class="hidden px-2.5 py-1 rounded-lg bg-rose-600/95 hover:bg-rose-500 text-white text-[11px] font-black shadow-lg">🚪 กลับ Blox Plaza</button>',
@@ -214,7 +217,6 @@
               '<span id="b3dHudMp" class="px-2 py-1 rounded-lg bg-emerald-900/80 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold">👥 1</span>',
             '</div>',
 
-            // RIGHT: HP BAR (IN COMBAT ZONES) + MUSIC MUTE/VOL + FULLSCREEN
             '<div class="flex items-center gap-1 shrink-0 pointer-events-auto">',
               '<div id="b3dHpWrap" class="hidden items-center gap-1 bg-slate-950/85 border border-rose-400/50 rounded-lg px-2 py-1 text-[10px] font-extrabold text-rose-200">',
                 '<span>❤️ <span id="b3dHpTxt">100</span></span>',
@@ -226,11 +228,11 @@
             '</div>',
           '</div>',
 
-          // ACTIVE MISSION BAR + PET BUDDY QUEST
+          // ACTIVE MISSION BAR
           '<div id="b3dMissionBar" class="flex items-center justify-between gap-2 bg-slate-950/78 backdrop-blur-sm border border-yellow-300/50 rounded-xl px-2.5 py-1.5 pointer-events-auto shadow">',
             '<div class="min-w-0 flex-1">',
               '<div class="flex items-center gap-1.5 flex-wrap">',
-                '<span id="b3dMissionTag" class="text-[9px] font-black text-amber-300">🏠 BLOX PLAZA</span>',
+                '<span id="b3dMissionTag" class="text-[9px] font-black text-amber-300">🏙️ BLOX PLAZA 5×</span>',
                 '<span id="b3dPetQuestPill" class="hidden px-1.5 py-0.5 rounded bg-pink-600/90 text-white text-[9px] font-extrabold">🐾 ...</span>',
               '</div>',
               '<div id="b3dMissionText" class="text-[11px] sm:text-xs font-extrabold text-white leading-tight truncate">กำลังโหลดโลก 3 มิติ...</div>',
@@ -254,7 +256,7 @@
           '</div>',
         '</div>',
 
-        // RIGHT ACTION BUTTONS (CONTEXT + BOOST + JUMP)
+        // RIGHT ACTION BUTTONS
         '<div class="b3d-act-zone absolute z-30 flex flex-col items-end gap-2 pointer-events-none">',
           '<button type="button" id="b3dCtxBtn" class="b3d-touch-ctrl hidden px-4 py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-400 border-2 border-white text-slate-950 font-black text-xs shadow-2xl animate-bounce">⚔️ แอ็กชัน!</button>',
           '<div class="flex gap-3 pointer-events-none">',
@@ -263,12 +265,14 @@
           '</div>',
         '</div>',
 
-        // BOTTOM HOTBAR
-        '<div id="b3dBottomBar" class="absolute bottom-1.5 inset-x-2 z-20 flex items-center justify-between gap-1.5 bg-slate-950/82 backdrop-blur-sm border border-white/20 rounded-xl px-2 py-1 text-[10px]">',
+        // BOTTOM HOTBAR (UPGRADED WITH PET CENTER + PET PvP + EMOTE)
+        '<div id="b3dBottomBar" class="absolute bottom-1.5 inset-x-2 z-20 flex items-center justify-between gap-1.5 bg-slate-950/84 backdrop-blur-sm border border-white/20 rounded-xl px-2 py-1 text-[10px]">',
           '<div class="flex items-center gap-1 overflow-x-auto">',
             '<div id="b3dHotCarry" class="px-2 py-1 rounded-lg bg-slate-800 border border-amber-400/50 text-amber-200 font-bold shrink-0">🎒 มือว่าง</div>',
             '<button type="button" id="b3dHotCar" class="px-2 py-1 rounded-lg bg-rose-700/90 hover:bg-rose-600 text-white font-bold shrink-0">🚗 เรียกรถ</button>',
-            '<button type="button" id="b3dHotPet" class="px-2 py-1 rounded-lg bg-pink-700/90 hover:bg-pink-600 text-white font-bold shrink-0">🐾 สัตว์เลี้ยง</button>',
+            '<button type="button" id="b3dHotPet" class="px-2 py-1 rounded-lg bg-pink-600/95 hover:bg-pink-500 text-white font-bold shrink-0">🐾 ศูนย์สัตว์เลี้ยง</button>',
+            '<button type="button" id="b3dHotPvp" class="px-2 py-1 rounded-lg bg-amber-500/95 hover:bg-amber-400 text-slate-950 font-black shrink-0">⚔️ Pet PvP</button>',
+            '<button type="button" id="b3dHotEmote" class="px-2 py-1 rounded-lg bg-cyan-700/90 hover:bg-cyan-600 text-white font-bold shrink-0" title="เล่นกับสัตว์เลี้ยง (G)">💖 ลูบหัว</button>',
             '<button type="button" id="b3dHotFruit" class="px-2 py-1 rounded-lg bg-purple-800/90 hover:bg-purple-700 text-white font-bold shrink-0">🔥 ผลไฟ</button>',
           '</div>',
           '<div class="flex items-center gap-1 shrink-0">',
@@ -277,19 +281,19 @@
           '</div>',
         '</div>',
 
-        // MODAL 1: HUB WARP MAP (6 INDEPENDENT ZONES — ONLY OPENABLE IN BLOX PLAZA)
+        // MODAL 1: HUB WARP MAP (ONLY IN PLAZA)
         '<div id="b3dWarpOverlay" class="hidden absolute inset-2 z-50 bg-slate-950/95 backdrop-blur-md border-2 border-amber-400/80 rounded-2xl p-3 flex flex-col gap-2 overflow-y-auto shadow-2xl">',
           '<div class="flex justify-between items-center border-b border-slate-700 pb-2">',
             '<div>',
               '<div class="font-black text-amber-300 text-sm">🗺️ Blox Plaza — เลือกโลกผจญภัย (6 Independent Worlds)</div>',
-              '<div class="text-[10px] text-slate-300">แต่ละโลกแยกฉาก ภารกิจ และเพลงประกอบอิสระ จบภารกิจจะสรุปรางวัลและกลับ Blox Plaza เสมอ</div>',
+              '<div class="text-[10px] text-slate-300">แต่ละโลกแยกฉาก ภารกิจ และเพลงประกอบอิสระ ผ่านภารกิจรับ Pet XP & ไข่หายาก!</div>',
             '</div>',
             '<button type="button" id="b3dWarpClose" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-bold text-xs">✕</button>',
           '</div>',
           '<div id="b3dWarpGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>',
         '</div>',
 
-        // MODAL 2: PLAYER PROFILE, INVENTORY, PETS & ACHIEVEMENTS
+        // MODAL 2: PLAYER PROFILE & INVENTORY
         '<div id="b3dInvOverlay" class="hidden absolute inset-2 z-50 bg-slate-950/95 backdrop-blur-md border-2 border-cyan-400/80 rounded-2xl p-3 flex flex-col gap-2.5 overflow-y-auto shadow-2xl">',
           '<div class="flex justify-between items-center border-b border-slate-700 pb-2">',
             '<div class="font-black text-cyan-300 text-sm">🎒 ข้อมูลผู้เล่น, กระเป๋า, ความก้าวหน้า & Achievements</div>',
@@ -298,7 +302,7 @@
           '<div id="b3dInvBody" class="space-y-2.5 text-xs text-slate-200"></div>',
         '</div>',
 
-        // MODAL 3: ZONE LOADING SCREEN (TRANSITION BETWEEN INDEPENDENT WORLDS)
+        // MODAL 3: ZONE LOADING SCREEN
         '<div id="b3dLoadOverlay" class="hidden absolute inset-0 z-50 bg-slate-950/96 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center gap-3">',
           '<div class="w-12 h-12 border-4 border-amber-400 border-t-transparent rounded-full animate-spin"></div>',
           '<div id="b3dLoadTitle" class="text-base sm:text-lg font-black text-yellow-300">🌍 กำลังเดินทางข้ามโลก...</div>',
@@ -323,7 +327,7 @@
           '</div>',
         '</div>',
 
-        // MODAL 5: BLOX FRUITS 3D BOSS QUIZ (USED BY islandZone.js)
+        // MODAL 5: BLOX FRUITS 3D BOSS QUIZ
         '<div id="b3dBossOverlay" class="hidden absolute inset-x-2 bottom-12 bg-slate-950/95 backdrop-blur-md border-2 border-purple-400 rounded-2xl p-3 space-y-2 z-40 shadow-2xl">',
           '<div class="flex justify-between items-center text-xs">',
             '<span class="font-extrabold text-amber-300">🍉 Blox Fruits 3D Battle • ตอบถูกปล่อยพลัง!</span>',
@@ -340,7 +344,7 @@
           '<div id="b3dBossMsg" class="text-[11px] font-bold text-cyan-300 text-center"></div>',
         '</div>',
 
-        // MODAL 6: FISHING CATCH ENGLISH QUIZ (USED BY pierZone.js)
+        // MODAL 6: FISHING CATCH ENGLISH QUIZ
         '<div id="b3dFishOverlay" class="hidden absolute inset-x-3 bottom-14 bg-slate-950/95 backdrop-blur-md border-2 border-cyan-400 rounded-2xl p-3 space-y-2 z-40 shadow-2xl text-center">',
           '<div class="flex justify-between items-center text-xs">',
             '<span id="b3dFishRarity" class="font-black text-yellow-300">🎣 ตกได้แล้ว!</span>',
@@ -351,10 +355,10 @@
           '<div id="b3dFishChoices" class="grid grid-cols-3 gap-1.5"></div>',
         '</div>',
 
-        // MODAL 7: PET BARN SELECTOR
+        // MODAL 7: LEGACY PET BARN FALLBACK
         '<div id="b3dPetOverlay" class="hidden absolute inset-x-3 bottom-14 bg-slate-950/95 backdrop-blur-md border-2 border-pink-400 rounded-2xl p-3 space-y-2.5 z-40 shadow-2xl">',
           '<div class="flex justify-between items-center text-xs">',
-            '<span class="font-extrabold text-pink-300">🐾 โรงนาเปลี่ยนสัตว์เลี้ยง 3D (Pet Barn)</span>',
+            '<span class="font-extrabold text-pink-300">🐾 เปลี่ยนสัตว์เลี้ยง 3D</span>',
             '<button type="button" id="b3dPetClose" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">✕</button>',
           '</div>',
           '<div id="b3dPetGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>',
@@ -363,8 +367,8 @@
 
       // FOOTER CONTROLS & SELF-TEST BAR
       '<div class="flex items-center justify-between gap-2 text-[10px] text-slate-400 px-1 flex-wrap">',
-        '<span>💡 PC: WASD เดิน • Space กระโดด • Shift วิ่งไว • F ขับรถ (Plaza) • H บีบแตร • ลากเมาส์หมุนกล้อง</span>',
-        '<button type="button" id="b3dSelfTestBtn" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-300 font-bold">🧪 ทดสอบระบบ v10</button>',
+        '<span>💡 PC: WASD เดิน • Space กระโดด • Shift วิ่งไว • F ขับรถ (Plaza) • G เล่นกับสัตว์เลี้ยง • ลากเมาส์หมุนกล้อง</span>',
+        '<button type="button" id="b3dSelfTestBtn" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-300 font-bold">🧪 ทดสอบระบบ v11 (10 ข้อ)</button>',
       '</div>'
     ].join('');
 
@@ -394,12 +398,8 @@
     document.getElementById('b3dFsBtnTop').addEventListener('click', toggleFullscreen3d);
     document.getElementById('b3dFsBtnIn').addEventListener('click', toggleFullscreen3d);
 
-    document.getElementById('b3dBtnWarpMap').addEventListener('click', () => {
-      if (engine) engine.openWarpMapModal();
-    });
-    document.getElementById('b3dWarpClose').addEventListener('click', () => {
-      document.getElementById('b3dWarpOverlay').classList.add('hidden');
-    });
+    document.getElementById('b3dBtnWarpMap').addEventListener('click', () => { if (engine) engine.openWarpMapModal(); });
+    document.getElementById('b3dWarpClose').addEventListener('click', () => { document.getElementById('b3dWarpOverlay').classList.add('hidden'); });
 
     document.getElementById('b3dBtnExitZone').addEventListener('click', () => {
       const B3D = window.Blox3D;
@@ -408,18 +408,14 @@
       B3D.ZoneManager.finishCurrentZone({
         status: 'exit',
         headline: '🚪 ออกจากโซนปัจจุบัน',
-        detail: 'บันทึกความก้าวหน้าและข้อมูลผู้เล่นเรียบร้อยแล้ว กำลังพากลับสู่ Blox Plaza',
+        detail: 'บันทึกความก้าวหน้าและข้อมูลสัตว์เลี้ยงเรียบร้อยแล้ว กำลังพากลับสู่ Blox Plaza',
         xp: 0,
         gold: 0
       });
     });
 
-    document.getElementById('b3dBtnInv').addEventListener('click', () => {
-      if (engine) engine.openInventoryModal();
-    });
-    document.getElementById('b3dInvClose').addEventListener('click', () => {
-      document.getElementById('b3dInvOverlay').classList.add('hidden');
-    });
+    document.getElementById('b3dBtnInv').addEventListener('click', () => { if (engine) engine.openInventoryModal(); });
+    document.getElementById('b3dInvClose').addEventListener('click', () => { document.getElementById('b3dInvOverlay').classList.add('hidden'); });
 
     document.getElementById('b3dSumReturnBtn').addEventListener('click', async () => {
       document.getElementById('b3dSummaryOverlay').classList.add('hidden');
@@ -446,19 +442,24 @@
       }
     });
 
-    document.getElementById('b3dSpeakBtn').addEventListener('click', () => {
-      if (engine) engine.speakCurrentMission(false);
-    });
-    document.getElementById('b3dSpeakSlow').addEventListener('click', () => {
-      if (engine) engine.speakCurrentMission(true);
-    });
+    document.getElementById('b3dSpeakBtn').addEventListener('click', () => { if (engine) engine.speakCurrentMission(false); });
+    document.getElementById('b3dSpeakSlow').addEventListener('click', () => { if (engine) engine.speakCurrentMission(true); });
 
-    document.getElementById('b3dHotCar').addEventListener('click', () => {
-      if (engine) engine.toggleCar();
-    });
+    document.getElementById('b3dHotCar').addEventListener('click', () => { if (engine) engine.toggleCar(); });
     document.getElementById('b3dHotPet').addEventListener('click', () => {
-      if (engine) engine.openPetBarnModal();
+      const B3D = window.Blox3D;
+      if (B3D && B3D.Pets && B3D.Pets.UI) B3D.Pets.UI.openBarn();
+      else if (engine) engine.openPetBarnModal();
     });
+    document.getElementById('b3dHotPvp').addEventListener('click', () => {
+      const B3D = window.Blox3D;
+      if (B3D && B3D.ZoneManager && B3D.ZoneManager.currentZoneId !== 'plaza') {
+        if (engine) engine.showBanner('⚔️ เข้าสนาม Pet PvP ได้จาก Blox Plaza เท่านั้นครับ', 'bg-amber-400 text-slate-950');
+        return;
+      }
+      if (B3D && B3D.Pets && B3D.Pets.Battle) B3D.Pets.Battle.openLobby();
+    });
+    document.getElementById('b3dHotEmote').addEventListener('click', () => { if (engine) engine.triggerPetEmote(); });
     document.getElementById('b3dHotFruit').addEventListener('click', () => {
       const B3D = window.Blox3D;
       if (!B3D || !B3D.DataStore || !B3D.Assets) return;
@@ -510,7 +511,7 @@
     document.addEventListener('webkitfullscreenchange', syncNativeFsState3d);
   }
 
-  // ==================== 3. HYBRID FULLSCREEN (DESKTOP + ANDROID + IOS SAFARI) ====================
+  // ==================== 3. HYBRID FULLSCREEN ====================
   function clearFsInlineBox3d(wrap) {
     if (!wrap) return;
     ['left', 'top', 'width', 'height', 'right', 'bottom'].forEach((k) => { wrap.style[k] = ''; });
@@ -628,7 +629,7 @@
     }
   }
 
-  // ==================== 4. INPUT BINDINGS (KEYBOARD + MULTI-TOUCH) ====================
+  // ==================== 4. INPUT BINDINGS ====================
   function bindKeyboard3d() {
     window.addEventListener('keydown', (e) => {
       if (!engine || !engine.running) return;
@@ -637,6 +638,7 @@
       if (k === ' ' || e.code === 'Space') { e.preventDefault(); engine.triggerJump(); }
       if (k === 'shift') engine.triggerBoost();
       if (k === 'f') engine.toggleCar();
+      if (k === 'g') engine.triggerPetEmote();
       if (k === 'h' && engine.inCar) engine.honkHorn();
     });
     window.addEventListener('keyup', (e) => { keys3d[e.key.toLowerCase()] = false; });
@@ -735,7 +737,7 @@
     });
   }
 
-  // ==================== 5. BLOX3D RUNTIME ENGINE CORE ====================
+  // ==================== 5. BLOX3D RUNTIME ENGINE CORE (v11.0) ====================
   class Blox3DEngine {
     constructor(THREE) {
       this.THREE = THREE;
@@ -750,9 +752,10 @@
       this.carried = null;
       this.ctxActionObj = null;
       this.vfx = [];
+      this.evoFxList = [];
 
       this.camYaw = 0;
-      this.physY = 0.25;
+      this.physY = 0.28;
       this.vy = 0;
       this.onGround = true;
       this.boostTimer = 0;
@@ -775,11 +778,10 @@
       this.lastTs = performance.now();
       this.rafId = null;
 
-      // WebGLRenderer Setup
       const mount = document.getElementById('b3dCanvasMount');
       mount.innerHTML = '';
       const W = mount.clientWidth || 540;
-      const H = mount.clientHeight || 500;
+      const H = mount.clientHeight || 510;
 
       this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       this.renderer.setSize(W, H, false);
@@ -788,12 +790,24 @@
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       mount.appendChild(this.renderer.domElement);
 
-      this.camera = new THREE.PerspectiveCamera(58, W / H, 0.2, 340);
+      this.camera = new THREE.PerspectiveCamera(58, W / H, 0.2, 540);
 
-      // Subscribe DataStore updates to HUD
+      // Subscribe DataStore & PetManager hot-swaps
       this.unsubStore = this.B3D.DataStore.subscribe(() => this.updatePlayerHud());
+      this.unsubPets = null;
+      if (this.B3D.Pets && this.B3D.Pets.Manager) {
+        this.B3D.Pets.Manager.ensureStore();
+        this.unsubPets = this.B3D.Pets.Manager.subscribe((evType, payload) => {
+          if (evType === 'pet_equipped' || evType === 'pet_evolved') {
+            this.rebuildCompanionPet();
+            if (evType === 'pet_evolved' && this.scene && this.pet && this.B3D.Pets.Models && payload && payload.pet) {
+              const elem = this.B3D.Pets.Data.ELEMENTS[payload.pet.element];
+              this.evoFxList.push(this.B3D.Pets.Models.createEvolutionEffect(this.scene, this.pet.position.clone(), elem ? elem.hex : 0xfacc15));
+            }
+          }
+        });
+      }
 
-      // Resize hooks
       this.onResize = () => scheduleResize3d();
       window.addEventListener('resize', this.onResize);
       window.addEventListener('orientationchange', this.onResize);
@@ -805,16 +819,40 @@
       this.assignNewPetQuest();
     }
 
-    resetPlayerStateForZone(freshScene, zoneId) {
+    buildCompanionMesh() {
+      const PM = this.B3D.Pets && this.B3D.Pets.Manager;
+      const PMod = this.B3D.Pets && this.B3D.Pets.Models;
+      if (PM && PMod) {
+        return PMod.buildAdvancedPet3D(PM.getEquippedPet());
+      }
+      const d = this.B3D.DataStore.get();
+      return this.B3D.Assets.buildPetModel3D(d.pets.equippedType || 'dragon', d.pets.colorHex || 0xfacc15);
+    }
+
+    rebuildCompanionPet() {
+      if (!this.scene) return;
+      const oldPos = this.pet ? this.pet.position.clone() : new this.THREE.Vector3(0, 1.5, 4);
+      const oldRot = this.pet ? this.pet.rotation.y : 0;
+      if (this.pet) this.scene.remove(this.pet);
+      this.pet = this.buildCompanionMesh();
+      this.pet.position.copy(oldPos);
+      this.pet.rotation.y = oldRot;
+      this.scene.add(this.pet);
+    }
+
+    resetPlayerStateForZone(freshScene) {
       const T = this.THREE;
       const A = this.B3D.Assets;
-      const d = this.B3D.DataStore.get();
+
+      if (this.B3D.Pets && this.B3D.Pets.Battle) this.B3D.Pets.Battle.exitBattleHud();
+      if (this.B3D.Pets && this.B3D.Pets.UI) this.B3D.Pets.UI.close();
 
       this.scene = freshScene;
       this.inCar = false;
       this.carried = null;
       this.ctxActionObj = null;
       this.vfx = [];
+      this.evoFxList = [];
       this.boostTimer = 0;
       this.vy = 0;
       this.onGround = true;
@@ -824,11 +862,10 @@
       const hcar = document.getElementById('b3dHotCar');
       if (hcar) hcar.textContent = '🚗 เรียกรถ';
 
-      // สร้าง Avatar, Pet และ Guide Arrow ใหม่สำหรับ Scene นี้โดยเฉพาะ
       this.avatar = A.buildBlockyAvatar3D(0x2563eb, 0xdc2626);
       freshScene.add(this.avatar);
 
-      this.pet = A.buildPetModel3D(d.pets.equippedType || 'dragon', d.pets.colorHex || 0xfacc15);
+      this.pet = this.buildCompanionMesh();
       freshScene.add(this.pet);
 
       this.guideArrow = new T.Group();
@@ -838,7 +875,6 @@
       this.guideArrow.visible = false;
       freshScene.add(this.guideArrow);
 
-      // ซ่อนทุกป้ายใน DOM Pool ทันทีไม่ให้ค้างจากโซนเก่า
       this.hideAllPoolLabels();
     }
 
@@ -851,7 +887,7 @@
         this.avatar.rotation.y = yaw || 0;
       }
       if (this.pet) {
-        this.pet.position.set(x - 2.2, y + 1.5, z + 2.2);
+        this.pet.position.set(x - 2.4, y + 0.4, z + 2.4);
       }
       const zid = this.B3D.ZoneManager.currentZoneId;
       this.camYaw = zid === 'plaza' ? 0 : ((yaw || 0) - Math.PI);
@@ -861,26 +897,24 @@
       const meta = this.B3D.ZONE_META[zoneId] || { icon: '🌍', thName: zoneId };
       const isHub = Boolean(instance && instance.isHub);
 
-      // ปิดทุก Modal ชั่วคราว
       ['b3dWarpOverlay', 'b3dInvOverlay', 'b3dSummaryOverlay', 'b3dBossOverlay', 'b3dFishOverlay', 'b3dPetOverlay'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
       });
 
       const zTitle = document.getElementById('b3dZoneName');
-      if (zTitle) zTitle.textContent = meta.icon + ' ' + meta.thName;
+      if (zTitle) zTitle.textContent = isHub ? '🏙️ Blox Plaza 5× (Main Hub)' : (meta.icon + ' ' + meta.thName);
 
-      // บังคับกฎ Hub: ปุ่มวาร์ป 6 โซนแสดงเฉพาะใน Plaza / ปุ่มกลับ Plaza แสดงเฉพาะนอก Plaza
       const warpBtn = document.getElementById('b3dBtnWarpMap');
       const exitBtn = document.getElementById('b3dBtnExitZone');
+      const pvpBtn = document.getElementById('b3dHotPvp');
       if (warpBtn) warpBtn.classList.toggle('hidden', !isHub);
       if (exitBtn) exitBtn.classList.toggle('hidden', isHub);
+      if (pvpBtn) pvpBtn.classList.toggle('hidden', !isHub);
 
-      // ปุ่มรถแสดงเฉพาะโซนที่อนุญาต (Blox Plaza)
       const carBtn = document.getElementById('b3dHotCar');
       if (carBtn) carBtn.classList.toggle('hidden', !instance.allowCar);
 
-      // แสดงแถบ HP เฉพาะโซนที่มีอันตราย (Forest, Desert, Island)
       const hpWrap = document.getElementById('b3dHpWrap');
       if (hpWrap) {
         const showHp = !isHub && instance.lives < 50;
@@ -941,6 +975,36 @@
     showMissionSummaryModal(sum) {
       const ov = document.getElementById('b3dSummaryOverlay');
       if (!ov) return;
+
+      // เชื่อมรางวัลภารกิจเข้ากับระบบสัตว์เลี้ยง (Pet XP + Special Zone/Boss Egg Drop)
+      const bonusNotes = [];
+      const PM = this.B3D.Pets && this.B3D.Pets.Manager;
+      if (PM && sum.status === 'success') {
+        const eq = PM.getEquippedPet();
+        const petXpGain = Math.max(25, Math.round((sum.xp || 30) * 0.8));
+        if (eq) {
+          const tRes = PM.grantPetXp(eq.petUid, petXpGain, { wordLearned: true, trainingSession: true });
+          bonusNotes.push('🐾 ' + eq.nickname + ' +' + petXpGain + ' Pet XP' + (tRes && tRes.levelsGained > 0 ? ' (LEVEL UP!)' : ''));
+        }
+        PM.accelerateIncubatorByStudy(null, 1);
+
+        // ดรอปไข่พิเศษตามโซน (Idempotent ต่อรอบ sessionNonce)
+        const eggClaimId = 'eggdrop_' + this.B3D.ZoneManager.sessionNonce;
+        if (sum.zoneId === 'island') {
+          const drop = PM.addEggToIncubator('boss_crystal_egg', 'boss_drop', eggClaimId);
+          if (drop.ok) bonusNotes.push('🔮 ดรอป Boss Crystal Egg เข้าตู้ฟักไข่!');
+        } else if (sum.zoneId === 'forest' || sum.zoneId === 'obby' || sum.zoneId === 'pier') {
+          if (Math.random() < 0.65) {
+            const drop = PM.addEggToIncubator('zone_relic_egg', 'zone_drop:' + sum.zoneId, eggClaimId);
+            if (drop.ok) bonusNotes.push('🏺 ได้รับ Zone Relic Egg เข้าตู้ฟักไข่!');
+          }
+        }
+        if ((sum.newAchievements || []).length > 0) {
+          const schDrop = PM.addEggToIncubator('english_scholar_egg', 'achievement', 'ach_egg_' + Date.now());
+          if (schDrop.ok) bonusNotes.push('📚 ปลดล็อก English Scholar Egg!');
+        }
+      }
+
       document.getElementById('b3dSumIcon').textContent = sum.status === 'success' ? '🏆' : (sum.status === 'failed' ? '💔' : (sum.icon || '🏠'));
       document.getElementById('b3dSumHead').textContent = sum.headline || 'จบภารกิจแล้ว';
       document.getElementById('b3dSumDetail').textContent = sum.detail || '';
@@ -948,7 +1012,7 @@
       document.getElementById('b3dSumGold').textContent = '+' + (sum.gold || 0);
 
       const badgeBox = document.getElementById('b3dSumBadges');
-      const notes = [];
+      const notes = bonusNotes.slice();
       if (sum.leveledUp) notes.push('🎉 LEVEL UP! เลื่อนเลเวลแล้ว!');
       (sum.newAchievements || []).forEach((a) => notes.push('🎖️ ปลดล็อก: ' + a.label));
       if (notes.length > 0) {
@@ -978,9 +1042,7 @@
       this.invulnTimer = 1.6;
       this.hp = Math.max(0, this.hp - amount);
       this.updatePlayerHud();
-      if (this.hp <= 0) {
-        this.B3D.ZoneManager.handlePlayerDeath(reason);
-      }
+      if (this.hp <= 0) this.B3D.ZoneManager.handlePlayerDeath(reason);
     }
 
     setCarried(kind, spec, mesh, labelTxt) {
@@ -1034,6 +1096,20 @@
       this.showBanner(this.inCar ? '🔥 TURBO CAR BOOST!!' : '⚡ SPEED BOOST!!', 'bg-amber-400 text-slate-950');
     }
 
+    triggerPetEmote() {
+      const PM = this.B3D.Pets && this.B3D.Pets.Manager;
+      const PMod = this.B3D.Pets && this.B3D.Pets.Models;
+      if (!this.pet || !PMod) return;
+      const eq = PM ? PM.getEquippedPet() : null;
+      PMod.triggerEmote(this.pet, 'cheer');
+      if (eq) {
+        PMod.playPetCry(eq.speciesId, 'happy');
+        const sp = this.B3D.Pets.Data.SPECIES[eq.speciesId];
+        this.spawnBurst(this.pet.position.clone().add(new this.THREE.Vector3(0, 1.5, 0)), 0xf472b6);
+        this.showBanner('💖 ' + eq.nickname + ' ดีใจมาก! (' + (sp ? sp.vocab.word.toUpperCase() : 'Happy!') + ')', 'bg-pink-400 text-slate-950');
+      }
+    }
+
     triggerContextAction() {
       const zone = this.B3D.ZoneManager.currentZone;
       if (!zone || !this.ctxActionObj || typeof zone.onContextAction !== 'function') return;
@@ -1053,12 +1129,12 @@
         this.B3D.Assets.playSfx('pop');
         this.showBanner('🚶 ลงจากซูเปอร์คาร์แล้ว', 'bg-slate-700 text-white');
       } else {
-        zone.car3d.position.set(this.avatar.position.x, 0.25, this.avatar.position.z);
+        zone.car3d.position.set(this.avatar.position.x, 0.28, this.avatar.position.z);
         zone.car3d.rotation.y = this.avatar.rotation.y;
         this.inCar = true;
         document.getElementById('b3dHotCar').textContent = '🚶 ลงรถ';
         this.honkHorn();
-        this.showBanner('🏎️ ขึ้นซูเปอร์คาร์ 3D แล้ว! ขับเก็บเหรียญ A–Z เลย!', 'bg-rose-500 text-white');
+        this.showBanner('🏎️ ขึ้นซูเปอร์คาร์ 3D แล้ว! ขับสำรวจเมือง 5× และเก็บเหรียญ A–Z เลย!', 'bg-rose-500 text-white');
         this.progressPetQuest('drive');
       }
     }
@@ -1107,14 +1183,13 @@
     openInventoryModal() {
       const store = this.B3D.DataStore;
       const d = store.get();
-      const petSpec = this.B3D.Assets.PET_TYPES_3D.find((p) => p.id === d.pets.equippedType) || this.B3D.Assets.PET_TYPES_3D[0];
+      const PM = this.B3D.Pets && this.B3D.Pets.Manager;
+      const eq = PM ? PM.getEquippedPet() : null;
+      const petLabel = eq ? (eq.nickname + ' Lv.' + eq.level) : (d.pets.equippedType || 'Dragon');
+
       const invHtml = d.inventory.items.length > 0
         ? d.inventory.items.map((it) => '<span class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 font-bold">' + it.icon + ' ' + it.name + ' ×' + it.qty + '</span>').join('')
         : '<span class="text-slate-400">ยังไม่มีไอเทมสะสม ลองออกผจญภัยใน 6 โซนดูครับ!</span>';
-
-      const eggHtml = d.inventory.pendingEgg
-        ? '<div class="p-2 rounded-xl bg-sky-950/70 border border-sky-400/50 text-sky-200 font-bold">🥚 มีไข่รอฟัก: ' + d.inventory.pendingEgg.icon + ' ' + d.inventory.pendingEgg.colorName + ' ' + d.inventory.pendingEgg.word + ' (นำไปวางที่แท่นสีฟ้าใน Blox Plaza!)</div>'
-        : '';
 
       const zonesHtml = ['forest', 'desert', 'island', 'cafe', 'obby', 'pier'].map((z) => {
         const m = this.B3D.ZONE_META[z];
@@ -1129,11 +1204,10 @@
         '<div class="grid grid-cols-3 gap-2 text-center">',
           '<div class="p-2 rounded-xl bg-slate-900 border border-slate-700"><div class="text-[10px] text-slate-400">ผู้เล่น</div><div class="font-black text-white truncate">' + d.profile.displayName + '</div><div class="text-[10px] text-cyan-300">Lv.' + d.stats.level + ' (' + d.stats.xp + ' XP)</div></div>',
           '<div class="p-2 rounded-xl bg-slate-900 border border-slate-700"><div class="text-[10px] text-slate-400">Gold</div><div class="font-black text-amber-300 text-base">💰 ' + d.stats.gold + '</div></div>',
-          '<div class="p-2 rounded-xl bg-slate-900 border border-slate-700"><div class="text-[10px] text-slate-400">สัตว์เลี้ยง</div><div class="font-black text-pink-300">' + petSpec.icon + ' ' + petSpec.th + '</div></div>',
+          '<div class="p-2 rounded-xl bg-slate-900 border border-slate-700"><div class="text-[10px] text-slate-400">คู่หูหลัก</div><div class="font-black text-pink-300 truncate">' + petLabel + '</div></div>',
         '</div>',
-        eggHtml,
         '<div><div class="font-bold text-amber-300 mb-1">🎒 กระเป๋าไอเทม (Inventory)</div><div class="flex flex-wrap gap-1.5">' + invHtml + '</div></div>',
-        '<div><div class="font-bold text-cyan-300 mb-1">🌍 ความก้าวหน้าทั้ง 6 โลก (Zone Progress)</div><div class="space-y-1">' + zonesHtml + '</div></div>',
+        '<div><div class="font-bold text-cyan-300 mb-1">🌍 ความก้าวหน้าทั้ง 6 โลก</div><div class="space-y-1">' + zonesHtml + '</div></div>',
         '<div><div class="font-bold text-pink-300 mb-1">🎖️ Achievements (' + d.achievements.length + '/7)</div><div class="text-[11px] text-slate-300">' + (d.achievements.join(' • ') || 'ยังไม่ได้ปลดล็อก') + '</div></div>',
         '<div><div class="font-bold text-emerald-300 mb-1">📜 ประวัติภารกิจล่าสุด</div><div class="space-y-1">' + histHtml + '</div></div>'
       ].join('');
@@ -1142,46 +1216,17 @@
     }
 
     openPetBarnModal() {
-      const A = this.B3D.Assets;
-      const store = this.B3D.DataStore;
-      const d = store.get();
-      const grid = document.getElementById('b3dPetGrid');
-      grid.innerHTML = A.PET_TYPES_3D.map((p) => {
-        const active = d.pets.equippedType === p.id;
-        return '<button type="button" data-petpick="' + p.id + '" class="p-2.5 rounded-xl border-2 text-center transition ' +
-          (active ? 'bg-pink-600/80 border-yellow-300 text-white' : 'bg-slate-800 border-slate-600 text-slate-200 hover:bg-slate-700') + '">' +
-          '<div class="text-2xl">' + p.icon + '</div>' +
-          '<div class="text-xs font-extrabold">' + p.name + '</div>' +
-          '<div class="text-[10px] text-amber-200">' + p.th + '</div>' +
-        '</button>';
-      }).join('');
-
-      grid.querySelectorAll('[data-petpick]').forEach((btn) => {
-        btn.onclick = () => {
-          const spec = A.PET_TYPES_3D.find((x) => x.id === btn.dataset.petpick) || A.PET_TYPES_3D[0];
-          d.pets.equippedType = spec.id;
-          d.pets.colorHex = spec.defaultHex;
-          store.save();
-          if (this.scene && this.pet) {
-            const oldPos = this.pet.position.clone();
-            this.scene.remove(this.pet);
-            this.pet = A.buildPetModel3D(spec.id, spec.defaultHex);
-            this.pet.position.copy(oldPos);
-            this.scene.add(this.pet);
-          }
-          A.playSfx('hatch');
-          A.speak('Hello! I am your ' + spec.name + '!', false);
-          this.showBanner('🐾 เปลี่ยนคู่หูเป็น ' + spec.icon + ' ' + spec.name + ' แล้ว!', 'bg-pink-400 text-slate-950');
-          document.getElementById('b3dPetOverlay').classList.add('hidden');
-        };
-      });
+      if (this.B3D.Pets && this.B3D.Pets.UI) {
+        this.B3D.Pets.UI.openBarn();
+        return;
+      }
       document.getElementById('b3dPetOverlay').classList.remove('hidden');
     }
 
     assignNewPetQuest() {
       const quests = [
         { kind: 'jump', target: 3, prog: 0, en: 'Jump 3 times with me!' },
-        { kind: 'drive', target: 1, prog: 0, en: 'Drive the red car in Plaza!' },
+        { kind: 'drive', target: 1, prog: 0, en: 'Drive the Supercar in Plaza!' },
         { kind: 'cafe', target: 1, prog: 0, en: 'Serve food at Blox Cafe!' },
         { kind: 'fish', target: 1, prog: 0, en: 'Catch a fish at the Pier!' }
       ];
@@ -1204,8 +1249,12 @@
       if (q.prog >= q.target) {
         this.B3D.Assets.playSfx('hatch');
         if (this.pet) this.spawnBurst(this.pet.position.clone(), 0xf472b6);
+        if (this.B3D.Pets && this.B3D.Pets.Manager) {
+          const eq = this.B3D.Pets.Manager.getEquippedPet();
+          if (eq) this.B3D.Pets.Manager.grantPetXp(eq.petUid, 30, { trainingSession: true });
+        }
         this.B3D.Assets.speak('Yay! Thank you best friend!', false);
-        this.showBanner('🐾 คู่หูดีใจมาก! ทำภารกิจสัตว์เลี้ยงสำเร็จ +25 Gold!', 'bg-pink-400 text-slate-950');
+        this.showBanner('🐾 คู่หูดีใจมาก! +25 Gold +30 Pet XP!', 'bg-pink-400 text-slate-950');
         this.B3D.DataStore.claimReward('petq_' + q.kind + '_' + Date.now(), {
           zoneId: this.B3D.ZoneManager.currentZoneId || 'plaza',
           title: 'ภารกิจสัตว์เลี้ยงคู่หู (' + q.kind + ')',
@@ -1219,11 +1268,9 @@
       }
     }
 
-    // ==================== DOM LABEL POOL (ZERO INNERHTML THRASHING) ====================
+    // ==================== DOM LABEL POOL ====================
     hideAllPoolLabels() {
-      for (let i = 0; i < this.labelPool.length; i++) {
-        this.labelPool[i].style.display = 'none';
-      }
+      for (let i = 0; i < this.labelPool.length; i++) this.labelPool[i].style.display = 'none';
     }
 
     renderPooledLabels(labelSpecs) {
@@ -1255,10 +1302,7 @@
         el.style.transform = 'translate3d(' + sx.toFixed(0) + 'px,' + sy.toFixed(0) + 'px,0) translate(-50%,-100%)';
         used++;
       }
-
-      for (let j = used; j < this.labelPool.length; j++) {
-        this.labelPool[j].style.display = 'none';
-      }
+      for (let j = used; j < this.labelPool.length; j++) this.labelPool[j].style.display = 'none';
     }
 
     // ==================== MAIN 60FPS LOOP ====================
@@ -1270,7 +1314,6 @@
         this.lastTs = ts;
         this.elapsed += dt;
 
-        // Auto-optimize pixelRatio on slower mobile devices
         if (rawDt > 0.042 && this.pixelRatioCap > 1.0) {
           this.slowFrames++;
           if (this.slowFrames > 45) {
@@ -1286,9 +1329,7 @@
         if (this.resizeTick === 0) resize3dViewport();
 
         this.step(dt);
-        if (this.scene) {
-          this.renderer.render(this.scene, this.camera);
-        }
+        if (this.scene) this.renderer.render(this.scene, this.camera);
         this.rafId = requestAnimationFrame(tick);
       };
       this.rafId = requestAnimationFrame(tick);
@@ -1304,7 +1345,7 @@
       if (keys3d['q']) this.camYaw += 2.1 * dt;
       if (keys3d['e']) this.camYaw -= 2.1 * dt;
 
-      // 1. Movement & Bounds Clamping per Zone
+      // 1. Movement & Bounds
       let inX = joy3d.dx;
       let inZ = joy3d.dy;
       if (keys3d['w'] || keys3d['arrowup']) inZ -= 1;
@@ -1313,11 +1354,12 @@
       if (keys3d['d'] || keys3d['arrowright']) inX += 1;
 
       const mag = Math.hypot(inX, inZ);
-      const baseSpd = this.inCar ? 25.0 : 14.5;
-      const moveSpd = this.boostTimer > 0 ? baseSpd * 1.48 : baseSpd;
+      const isMoving = mag > 0.08;
+      const baseSpd = this.inCar ? 28.0 : 15.5;
+      const moveSpd = this.boostTimer > 0 ? baseSpd * 1.52 : baseSpd;
       const b = zone.bounds || { minX: -50, maxX: 50, minZ: -50, maxZ: 50 };
 
-      if (mag > 0.08) {
+      if (isMoving) {
         const nx = inX / Math.max(1, mag);
         const nz = inZ / Math.max(1, mag);
         const sinY = Math.sin(this.camYaw);
@@ -1330,7 +1372,7 @@
         this.avatar.rotation.y = Math.atan2(wx, wz);
 
         if (this.inCar && zone.car3d) {
-          zone.car3d.userData.wheels.forEach((wh) => { wh.rotation.x += dt * 14; });
+          zone.car3d.userData.wheels.forEach((wh) => { wh.rotation.x += dt * 15; });
           this.avatar.userData.legL.rotation.x = -1.2;
           this.avatar.userData.legR.rotation.x = -1.2;
           this.avatar.userData.armL.rotation.x = -1.1;
@@ -1357,13 +1399,13 @@
         }
       }
 
-      // 2. Gravity & Surface Support per Zone
+      // 2. Gravity & Surface
       const prevY = this.physY;
       this.vy -= 32 * dt;
       this.physY += this.vy * dt;
       const groundY = typeof zone.getSurfaceY === 'function'
         ? zone.getSurfaceY(this.avatar.position.x, this.avatar.position.z, prevY)
-        : 0.26;
+        : 0.28;
 
       if (this.physY <= groundY) {
         this.physY = groundY;
@@ -1381,29 +1423,36 @@
         this.avatar.position.y = this.physY;
       }
 
-      // 3. Companion Pet Follow & Wing/Rainbow Animation
+      // 3. Companion Pet Follow & Phase 4B 7-State Animation Rig
       const px = this.avatar.position.x;
       const pz = this.avatar.position.z;
       if (this.pet) {
-        const desX = px - Math.sin(this.avatar.rotation.y) * 2.6 - Math.cos(this.avatar.rotation.y) * 1.5;
-        const desZ = pz - Math.cos(this.avatar.rotation.y) * 2.6 + Math.sin(this.avatar.rotation.y) * 1.5;
-        this.pet.position.x += (desX - this.pet.position.x) * Math.min(1, dt * 5);
-        this.pet.position.z += (desZ - this.pet.position.z) * Math.min(1, dt * 5);
-        this.pet.position.y = this.avatar.position.y + 1.45 + Math.sin(this.elapsed * 5) * 0.35;
+        const desX = px - Math.sin(this.avatar.rotation.y) * 2.8 - Math.cos(this.avatar.rotation.y) * 1.6;
+        const desZ = pz - Math.cos(this.avatar.rotation.y) * 2.8 + Math.sin(this.avatar.rotation.y) * 1.6;
+        const distToTarget = Math.hypot(desX - this.pet.position.x, desZ - this.pet.position.z);
+        this.pet.position.x += (desX - this.pet.position.x) * Math.min(1, dt * 5.2);
+        this.pet.position.z += (desZ - this.pet.position.z) * Math.min(1, dt * 5.2);
+
+        const petCanFly = Boolean(this.pet.userData && this.pet.userData.canFly);
+        const targetPetY = this.physY + (petCanFly ? 0.65 : 0.05);
+        this.pet.position.y += (targetPetY - this.pet.position.y) * Math.min(1, dt * 7);
         this.pet.rotation.y = this.avatar.rotation.y;
-        if (this.pet.userData.wingL) {
-          const fl = Math.sin(this.elapsed * 14) * 0.45;
-          this.pet.userData.wingL.rotation.z = fl;
-          this.pet.userData.wingR.rotation.z = -fl;
-        }
-        if (this.pet.userData.petType === 'cat' && this.pet.userData.bodyMat) {
-          this.pet.userData.bodyMat.color.setHSL((this.elapsed * 0.2) % 1, 0.78, 0.7);
+
+        const PMod = this.B3D.Pets && this.B3D.Pets.Models;
+        if (PMod && this.pet.userData && this.pet.userData.rig) {
+          let petAnim = 'idle';
+          if (!this.onGround) petAnim = petCanFly ? 'fly' : 'jump';
+          else if (distToTarget > 1.8 || (isMoving && (this.boostTimer > 0 || this.inCar))) petAnim = petCanFly ? 'fly' : 'run';
+          else if (distToTarget > 0.35 || isMoving) petAnim = petCanFly ? 'fly' : 'walk';
+          PMod.animate(this.pet, petAnim, dt, this.elapsed);
+        } else {
+          this.pet.position.y = this.avatar.position.y + 1.45 + Math.sin(this.elapsed * 5) * 0.35;
         }
       }
 
-      // 4. Third-Person Chase Camera
+      // 4. Chase Camera
       const shortLand = !!this.isShortLandscape;
-      const camDist = this.inCar ? (shortLand ? 15.5 : 13.8) : (shortLand ? 13.5 : 11.8);
+      const camDist = this.inCar ? (shortLand ? 15.8 : 14.0) : (shortLand ? 13.5 : 11.8);
       const camH = this.inCar ? (shortLand ? 5.8 : 6.8) : (shortLand ? 5.0 : 6.2);
       const lookY = shortLand ? 1.55 : 2.15;
       const tCamX = px + Math.sin(this.camYaw) * camDist;
@@ -1413,14 +1462,12 @@
       this.camera.position.y += (this.avatar.position.y + camH - this.camera.position.y) * Math.min(1, dt * 8);
       this.camera.lookAt(px, this.avatar.position.y + lookY, pz);
 
-      // 5. Zone-Specific Logic Update
+      // 5. Zone Logic + Multiplayer
       if (typeof zone.update === 'function') zone.update(dt, this);
-
-      // 6. Multiplayer Sync (Zone-Scoped)
       this.B3D.Multiplayer.broadcastTransform(this.avatar, this.inCar);
       this.B3D.Multiplayer.update(dt);
 
-      // 7. Context Action Button
+      // 6. Context Action Button
       const ctxObj = typeof zone.getContextAction === 'function' ? zone.getContextAction(this) : null;
       this.ctxActionObj = ctxObj;
       const ctxBtn = document.getElementById('b3dCtxBtn');
@@ -1429,7 +1476,7 @@
         if (ctxObj && ctxBtn.textContent !== ctxObj.label) ctxBtn.textContent = ctxObj.label;
       }
 
-      // 8. 3D Yellow Guide Arrow
+      // 7. Guide Arrow
       const guidePt = typeof zone.getGuideTarget === 'function' ? zone.getGuideTarget(this) : null;
       if (this.guideArrow) {
         if (guidePt) {
@@ -1441,7 +1488,7 @@
         }
       }
 
-      // 9. Update Shared Burst VFX
+      // 8. Shared Burst & Evolution VFX
       for (let i = this.vfx.length - 1; i >= 0; i--) {
         const v = this.vfx[i];
         v.mesh.position.x += v.vx * dt;
@@ -1455,17 +1502,36 @@
           this.vfx.splice(i, 1);
         }
       }
+      for (let i = this.evoFxList.length - 1; i >= 0; i--) {
+        if (!this.evoFxList[i].update(dt)) this.evoFxList.splice(i, 1);
+      }
 
-      // 10. Pooled Floating Labels (Zone + Remote Players)
+      // 9. Pooled Floating Labels (Zone + Companion Pet Nameplate + Remote Players)
       const zoneLabels = typeof zone.getLabels === 'function' ? zone.getLabels(this) : [];
+      const petLabels = [];
+      const PM = this.B3D.Pets && this.B3D.Pets.Manager;
+      const PD = this.B3D.Pets && this.B3D.Pets.Data;
+      if (this.pet && PM && PD) {
+        const eq = PM.getEquippedPet();
+        if (eq) {
+          const rar = PD.RARITIES[eq.rarity] || PD.RARITIES.common;
+          const topOff = 2.6 * (this.pet.userData.baseScale || 1.0);
+          petLabels.push({
+            pos: this.pet.position.clone().add(new this.THREE.Vector3(0, topOff, 0)),
+            text: eq.nickname + ' Lv.' + eq.level + ' [' + rar.label + ']',
+            cls: rar.badgeCls + ' border border-white/60'
+          });
+        }
+      }
       const mpLabels = this.B3D.Multiplayer.getRemoteLabels();
-      this.renderPooledLabels(zoneLabels.concat(mpLabels));
+      this.renderPooledLabels(zoneLabels.concat(petLabels, mpLabels));
     }
 
     dispose() {
       this.running = false;
       if (this.rafId) cancelAnimationFrame(this.rafId);
       if (this.unsubStore) this.unsubStore();
+      if (this.unsubPets) this.unsubPets();
       if (this.onResize) {
         window.removeEventListener('resize', this.onResize);
         window.removeEventListener('orientationchange', this.onResize);
@@ -1475,6 +1541,8 @@
         }
       }
       if (this.B3D) {
+        if (this.B3D.Pets && this.B3D.Pets.UI) this.B3D.Pets.UI.close();
+        if (this.B3D.Pets && this.B3D.Pets.Battle) this.B3D.Pets.Battle.exitBattleHud();
         if (this.B3D.Assets) {
           this.B3D.Assets.stopMic();
           this.B3D.Assets.Music.stop(0.2);
@@ -1504,7 +1572,7 @@
   // ==================== 6. OPEN & DISPOSE ENTRY ====================
   async function openBlox3D() {
     if (typeof window.showView === 'function') window.showView('blox3dView');
-    if (typeof window.setLoading === 'function') window.setLoading(true, 'กำลังโหลด Blox3D v10.0 (Main Hub + 6 Independent Worlds)...');
+    if (typeof window.setLoading === 'function') window.setLoading(true, 'กำลังโหลด Blox3D v11.0 (Blox Plaza 5× + Advanced Pets)...');
 
     let THREE;
     try {
@@ -1523,6 +1591,8 @@
 
     const B3D = window.Blox3D;
     const d = B3D.DataStore.load();
+    if (B3D.Pets && B3D.Pets.Manager) B3D.Pets.Manager.ensureStore();
+
     document.getElementById('b3dAgeSel').value = d.profile.ageMode || 'kids';
     const fr = B3D.Assets.FRUITS_3D[(d.inventory.fruitIdx || 0) % B3D.Assets.FRUITS_3D.length];
     document.getElementById('b3dHotFruit').textContent = fr.icon + ' ผล' + fr.name;
@@ -1530,7 +1600,6 @@
     engine = new Blox3DEngine(THREE);
     B3D.ZoneManager.attachEngine(engine);
 
-    // เริ่มต้นที่ Main Hub (Blox Plaza) เสมอ
     await B3D.TeleportManager.teleportTo('plaza');
     engine.start();
   }
@@ -1541,32 +1610,33 @@
     engine = null;
   }
 
-  // ==================== 7. AUTOMATED SELF-TEST SUITE (PHASE 3 QA) ====================
+  // ==================== 7. AUTOMATED 10-POINT QA SELF-TEST SUITE (v11.0) ====================
   async function runBlox3DSelfTests() {
     const B3D = window.Blox3D;
     if (!B3D || !engine) {
       alert('กรุณาเข้าสู่หน้า Blox3D ก่อนรันชุดทดสอบครับ');
       return;
     }
+
+    const store = B3D.DataStore;
+    // สำรองสถานะทั้งหมดก่อนทดสอบ เพื่อคืนค่าให้เซฟจริงสะอาด 100% หลังรันเสร็จ
+    const backupSnapshot = JSON.stringify(store.get());
     const results = [];
-    const assert = (name, cond, detail) => {
-      results.push({ name, pass: Boolean(cond), detail: detail || '' });
-    };
+    const assert = (name, cond, detail) => results.push({ name, pass: Boolean(cond), detail: detail || '' });
 
     try {
-      // 1. All 7 worlds registered (plaza + 6 zones)
-      const requiredZones = ['plaza', 'forest', 'desert', 'island', 'cafe', 'obby', 'pier'];
-      const missing = requiredZones.filter((z) => !B3D.Zones[z] || typeof B3D.Zones[z].create !== 'function');
-      assert('1. Register 7 Independent Worlds', missing.length === 0, missing.length ? 'ขาด: ' + missing.join(',') : 'ครบ 7 โลก');
+      // 1. All 7 Independent Worlds Registered
+      const reqZones = ['plaza', 'forest', 'desert', 'island', 'cafe', 'obby', 'pier'];
+      const missing = reqZones.filter((z) => !B3D.Zones[z] || typeof B3D.Zones[z].create !== 'function');
+      assert('1. Register 7 Independent Worlds', missing.length === 0, missing.length ? 'ขาด: ' + missing.join(',') : 'ครบ 7 โลก + Plaza 5×');
 
-      // 2. Teleport Rule: Block Direct Cross-Zone Warp
+      // 2. Block Direct Cross-Zone Teleport
       const blockCross = B3D.TeleportManager.canTeleport('forest', 'desert');
       const allowFromHub = B3D.TeleportManager.canTeleport('plaza', 'forest');
       const allowToHub = B3D.TeleportManager.canTeleport('island', 'plaza');
       assert('2. Block Cross-Zone Teleport', !blockCross.ok && allowFromHub.ok && allowToHub.ok, 'forest→desert ถูกบล็อกถูกต้อง');
 
-      // 3. Duplicate Reward Guard & Data Persistence (ทดสอบทั้งกดรัวพร้อมกันและเรียกซ้ำ โดยไม่ส่ง Gold ปลอมขึ้น Sheets)
-      const store = B3D.DataStore;
+      // 3. Duplicate Reward Guard (Race + Repeat with skipSync: true — no fake Gold to Sheets)
       const beforeGold = store.get().stats.gold;
       const testClaimId = 'selftest_claim_' + Date.now();
       const [r1, r2] = await Promise.all([
@@ -1574,55 +1644,90 @@
         store.claimReward(testClaimId, { zoneId: 'plaza', logQuest: false, skipSync: true, xp: 0, gold: 10 })
       ]);
       const r3 = await store.claimReward(testClaimId, { zoneId: 'plaza', logQuest: false, skipSync: true, xp: 0, gold: 10 });
-      const afterGold = store.get().stats.gold;
-      // คืนค่า Gold และลบ claimId ที่ใช้ทดสอบออกให้สะอาด
-      store.get().stats.gold = beforeGold;
-      delete store.get().claimedRewards[testClaimId];
-      store.save();
-      const appliedCount = [r1, r2, r3].filter((r) => r.applied).length;
-      const dupCount = [r1, r2, r3].filter((r) => r.duplicate).length;
-      assert(
-        '3. Duplicate Reward Guard',
-        appliedCount === 1 && dupCount === 2 && afterGold === beforeGold + 10,
-        'รับจริง ' + appliedCount + ' ครั้ง / บล็อกซ้ำ ' + dupCount + ' ครั้ง (' + beforeGold + '→' + afterGold + ')'
-      );
+      const appliedCnt = [r1, r2, r3].filter((r) => r.applied).length;
+      const dupCnt = [r1, r2, r3].filter((r) => r.duplicate).length;
+      assert('3. Duplicate Reward Guard', appliedCnt === 1 && dupCnt === 2 && store.get().stats.gold === beforeGold + 10, 'รับจริง 1 / บล็อกซ้ำ 2');
 
-      // 4. Independent Scene Isolation (Plaza -> Forest -> Plaza)
+      // 4. Independent Scene Isolation & Hub Return
       const plazaScene1 = B3D.ZoneManager.scene;
       await B3D.TeleportManager.enterZoneFromHub('forest');
       const forestScene = B3D.ZoneManager.scene;
       const isIsolated = (forestScene !== plazaScene1) && (B3D.ZoneManager.currentZoneId === 'forest');
 
-      // 5. Respawn & Death Flow inside Forest
+      // 5. Respawn System
       engine.lives = 2;
       engine.hp = 10;
       engine.invulnTimer = 0;
       engine.damagePlayer(20, 'SelfTest Respawn');
       const respawnOk = engine.lives === 1 && engine.hp === engine.maxHp;
 
-      // Return cleanly to Plaza
       await B3D.TeleportManager.returnToHub('selftest_done');
       const backAtHub = B3D.ZoneManager.currentZoneId === 'plaza' && B3D.ZoneManager.scene !== forestScene;
-      assert('4. Independent Scene Isolation & Hub Return', isIsolated && backAtHub, 'แยก Scene จริงและกลับ Plaza สะอาด');
+      assert('4. Independent Scene Isolation & Hub Return', isIsolated && backAtHub, 'แยก Scene จริงและกลับ Plaza 5× สะอาด');
       assert('5. Respawn System', respawnOk, 'ลดชีวิตและ Respawn เต็ม HP ถูกต้อง');
 
-      // 6. Zone-Scoped Multiplayer Filtering
+      // 6. Zone-Scoped Multiplayer Filter
       const mp = B3D.Multiplayer;
       const beforeCnt = mp.getPlayerCount();
-      mp.handleIncoming({ senderId: 'bot_other_zone', type: 'join', zoneId: 'desert', instanceId: 'desert-public-1', name: 'Ghost' });
+      mp.handleIncoming({ senderId: 'bot_other', type: 'join', zoneId: 'desert', instanceId: 'desert-public-1', name: 'Ghost' });
       const ignoredOther = mp.getPlayerCount() === beforeCnt;
-      mp.handleIncoming({ senderId: 'bot_same_zone', type: 'join', zoneId: 'plaza', instanceId: mp.currentInstanceId, name: 'TestMate', x: 3, y: 0.26, z: 3 });
+      mp.handleIncoming({ senderId: 'bot_same', type: 'join', zoneId: 'plaza', instanceId: mp.currentInstanceId, name: 'TestMate', x: 3, y: 0.28, z: 3 });
       const acceptedSame = mp.getPlayerCount() === beforeCnt + 1;
-      mp.handleIncoming({ senderId: 'bot_same_zone', type: 'leave', zoneId: 'plaza', instanceId: mp.currentInstanceId });
+      mp.handleIncoming({ senderId: 'bot_same', type: 'leave', zoneId: 'plaza', instanceId: mp.currentInstanceId });
       assert('6. Zone-Scoped Multiplayer Filter', ignoredOther && acceptedSame, 'รับเฉพาะผู้เล่นโซนเดียวกัน');
+
+      // 7. Advanced Pet System & Duplicate Pet Guard
+      const PM = B3D.Pets.Manager;
+      const PD = B3D.Pets.Data;
+      const dupClaim = 'pet_test_dup_' + Date.now();
+      const g1 = PM.grantPet('volt_fox', 'selftest', dupClaim);
+      const g2 = PM.grantPet('volt_fox', 'selftest', dupClaim);
+      assert('7. Pet Data & Duplicate Pet Guard', Object.keys(PD.SPECIES).length === 12 && Object.keys(PD.RARITIES).length === 7 && g1.granted && g2.duplicate, '12 สายพันธุ์ / 7 Rarity / กันซ้ำผ่าน');
+
+      // 8. Incubator, Study Acceleration, Hatch & 3D Morph Models (Stage 1-4)
+      const ap = PM.ensureStore();
+      ap.incubators = [];
+      const incAdd = PM.addEggToIncubator('standard_egg', 'selftest', 'inc_test_' + Date.now());
+      if (incAdd.ok) {
+        incAdd.egg.startedAt -= 120000;
+        PM.accelerateIncubatorByStudy(incAdd.egg.eggUid, 5);
+      }
+      const hatched = incAdd.ok ? PM.hatchIncubator(incAdd.egg.eggUid) : { ok: false };
+      const mStage4 = B3D.Pets.Models.buildAdvancedPet3D({ speciesId: 'chrono_leviathan', stage: 4, branchId: 'scholar', rarity: 'secret' });
+      assert('8. Incubator Hatch & 3D Morph Rig', hatched.ok && Boolean(mStage4 && mStage4.userData && mStage4.userData.rig), 'ฟักไข่โปร่งใส + โมเดล Stage 4 สมบูรณ์');
+
+      // 9. Pet English Training XP & Digimon Branching Evolution
+      let evoOk = false;
+      if (g1.pet) {
+        g1.pet.level = 8;
+        PM.grantPetXp(g1.pet.petUid, 50, { wordLearned: true, voiceCrit: true, trainingSession: true });
+        g1.pet.englishMastery.wordsLearned = 10;
+        g1.pet.englishMastery.voiceCrits = 3;
+        const evoRes = PM.evolvePet(g1.pet.petUid, 'scholar');
+        evoOk = evoRes.ok && g1.pet.stage === 2 && g1.pet.branchId === 'scholar';
+      }
+      assert('9. English Training & Branch Evolution', evoOk, 'วิวัฒนาการสาย Scholar Stage 1→2 ผ่าน');
+
+      // 10. Pet Battle Module & Element Advantage Matrix
+      const fireVsNat = PD.getElementMultiplier('fire', 'nature');
+      const fireVsWat = PD.getElementMultiplier('fire', 'water');
+      const battleReady = Boolean(B3D.Pets.Battle && typeof B3D.Pets.Battle.openLobby === 'function' && B3D.Pets.UI && typeof B3D.Pets.UI.openBarn === 'function');
+      assert('10. Pet Battle & UI Integration', battleReady && fireVsNat === 1.35 && fireVsWat === 0.75, 'ระบบธาตุ (1.35×/0.75×) + Battle + UI พร้อม');
     } catch (err) {
       assert('Runtime Exception', false, err.message);
+    } finally {
+      // คืนค่าเซฟจริงของผู้เล่นทั้งหมดไม่ให้ข้อมูลทดสอบค้างอยู่ใน localStorage
+      try {
+        store.data = JSON.parse(backupSnapshot);
+        store.save();
+        if (engine) engine.rebuildCompanionPet();
+      } catch (e) {}
     }
 
     const passed = results.filter((r) => r.pass).length;
     const summaryText = results.map((r) => (r.pass ? '✅ ' : '❌ ') + r.name + (r.detail ? ' — ' + r.detail : '')).join('\n');
     console.table(results);
-    alert('🧪 ผลทดสอบ Blox3D v10.0 (' + passed + '/' + results.length + ' ผ่าน)\n\n' + summaryText);
+    alert('🧪 ผลทดสอบ Blox3D v11.0 (' + passed + '/' + results.length + ' ผ่าน)\n\n' + summaryText);
   }
 
   // ==================== 8. BOOTSTRAP ====================
