@@ -50,7 +50,43 @@
     }
 
     getMyUserId() {
-      return B3D.DataStore.get().profile.userId;
+      try {
+        if (typeof activeUserId !== 'undefined' && activeUserId) return String(activeUserId);
+        if (typeof authSession !== 'undefined' && authSession && authSession.member && authSession.member.userId) {
+          return String(authSession.member.userId);
+        }
+      } catch (e) {}
+      const storeUid = B3D.DataStore.get().profile.userId;
+      if (storeUid && storeUid !== 'guest') return String(storeUid);
+      if (this.state && this.state.p1 && (this.mode === 'BOT' || this.mode === 'LOCAL_PRACTICE')) {
+        return String(this.state.p1.ownerId);
+      }
+      return String(storeUid || 'guest');
+    }
+
+    setBattleChromeHidden(hidden) {
+      ['#b3dJoyPad', '.b3d-act-zone', '#b3dTopHud', '#b3dBottomBar', '#b3dLabelsLayer'].forEach((sel) => {
+        const el = document.querySelector(sel);
+        if (el) el.classList.toggle('hidden', Boolean(hidden));
+      });
+    }
+
+    setPlazaActorsVisible(visible) {
+      const zm = B3D.ZoneManager;
+      const eng = zm && zm.engine;
+      if (eng) {
+        if (eng.avatar) eng.avatar.visible = visible;
+        if (eng.pet) eng.pet.visible = visible;
+        if (eng.guideArrow && !visible) eng.guideArrow.visible = false;
+      }
+      if (zm && zm.scene) {
+        zm.scene.children.forEach((ch) => {
+          if (ch && ch.userData && (ch.userData.demoA || ch.userData.demoB)) {
+            if (ch.userData.demoA) ch.userData.demoA.visible = visible;
+            if (ch.userData.demoB) ch.userData.demoB.visible = visible;
+          }
+        });
+      }
     }
 
     // ==================== 1. INJECT BATTLE UI INSIDE 3D VIEWPORT ====================
@@ -371,27 +407,30 @@
       const PMod = B3D.Pets.Models;
       const grp = new T.Group();
 
-      // จัดตำแหน่งกล้องมองกลางสนาม Colosseum (82, 0) ใน Blox Plaza
+      // ซ่อนจอยสติ๊ก ปุ่มบริบท ตัวละคร และมังกรโชว์ในสนามไม่ให้บังฉากประลอง
+      this.setBattleChromeHidden(true);
+      this.setPlazaActorsVisible(false);
+
       if (zm.currentZoneId === 'plaza') {
         if (eng.inCar) eng.toggleCar();
-        eng.placePlayerAt(82, 0.7, 13.5, Math.PI);
+        eng.placePlayerAt(82, 0.7, 2.5, Math.PI);
         eng.camYaw = 0;
       }
 
       const originX = zm.currentZoneId === 'plaza' ? 82 : eng.avatar.position.x;
-      const originZ = zm.currentZoneId === 'plaza' ? 0 : eng.avatar.position.z - 10;
+      const originZ = zm.currentZoneId === 'plaza' ? 0 : eng.avatar.position.z - 8;
       const baseY = zm.currentZoneId === 'plaza' ? 0.92 : eng.avatar.position.y + 0.2;
       grp.position.set(originX, baseY, originZ);
 
       if (this.state.p1) {
         this.meshP1 = PMod.buildAdvancedPet3D(this.state.p1);
-        this.meshP1.position.set(-5.6, 0, 0);
+        this.meshP1.position.set(-4.6, 0, 0);
         this.meshP1.rotation.y = Math.PI / 2;
         grp.add(this.meshP1);
       }
       if (this.state.p2) {
         this.meshP2 = PMod.buildAdvancedPet3D(this.state.p2);
-        this.meshP2.position.set(5.6, 0, 0);
+        this.meshP2.position.set(4.6, 0, 0);
         this.meshP2.rotation.y = -Math.PI / 2;
         grp.add(this.meshP2);
       }
@@ -438,6 +477,8 @@
       this.meshP1 = null;
       this.meshP2 = null;
       this.projectiles = [];
+      this.setBattleChromeHidden(false);
+      this.setPlazaActorsVisible(true);
     }
 
     playActionVfx(act) {
