@@ -345,8 +345,8 @@
         const newAchievements = this.evaluateAchievements();
         this.save();
 
-        // ซิงก์รางวัลกับ Google Apps Script Backend ของ index.html
-        if ((xpGain > 0 || goldGain > 0 || (opts.srs && opts.srs.length > 0)) && typeof window.apiCall === 'function') {
+        // ซิงก์รางวัลกับ Google Apps Script Backend ของ index.html (ข้ามเมื่อรัน Self-Test)
+        if (!opts.skipSync && (xpGain > 0 || goldGain > 0 || (opts.srs && opts.srs.length > 0)) && typeof window.apiCall === 'function') {
           try {
             const res = await window.apiCall('save_session_results', {
               results: opts.srs || [],
@@ -355,9 +355,10 @@
             });
             if (res && res.data && res.data.profile) {
               if (typeof window.renderProfile === 'function') window.renderProfile(res.data.profile);
-              d.stats.gold = Number(res.data.profile.gold) || d.stats.gold;
-              d.stats.level = Number(res.data.profile.level) || d.stats.level;
-              d.stats.xp = Number(res.data.profile.xp) || d.stats.xp;
+              const hasNum = (v) => v !== undefined && v !== null && v !== '' && Number.isFinite(Number(v));
+              if (hasNum(res.data.profile.gold)) d.stats.gold = Math.max(0, Number(res.data.profile.gold));
+              if (hasNum(res.data.profile.level)) d.stats.level = Math.max(1, Number(res.data.profile.level));
+              if (hasNum(res.data.profile.xp)) d.stats.xp = Math.max(0, Number(res.data.profile.xp));
               this.save();
             }
           } catch (netErr) {
