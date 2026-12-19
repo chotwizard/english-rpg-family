@@ -710,7 +710,7 @@
 
       body.innerHTML = [
         '<div><div class="font-bold text-purple-300 mb-1.5">🎁 ร้านแลกสัตว์เลี้ยงหายาก & วิหารลับ (Guaranteed — ไม่ต้องพึ่งดวง)</div><div class="space-y-1.5">' + exHtml + '</div></div>',
-        '<div><div class="font-bold text-cyan-300 mb-1.5">📖 สารานุกรมสัตว์เลี้ยง Pet Dex (' + ownedSpecies.size + '/12 สายพันธุ์)</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">' + dexHtml + '</div></div>'
+        '<div><div class="font-bold text-cyan-300 mb-1.5">📖 สารานุกรมสัตว์เลี้ยง Pet Dex (' + ownedSpecies.size + '/' + Object.keys(PD.SPECIES).length + ' สายพันธุ์)</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">' + dexHtml + '</div></div>'
       ].join('');
 
       body.querySelectorAll('[data-craftrec]').forEach((btn) => {
