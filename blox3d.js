@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '11.2';
+  const VERSION = '12.0';
   const THREE_CDNS = [
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
     'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
@@ -1682,7 +1682,7 @@
       const dupClaim = 'pet_test_dup_' + Date.now();
       const g1 = PM.grantPet('volt_fox', 'selftest', dupClaim);
       const g2 = PM.grantPet('volt_fox', 'selftest', dupClaim);
-      assert('7. Pet Data & Duplicate Pet Guard', Object.keys(PD.SPECIES).length === 12 && Object.keys(PD.RARITIES).length === 7 && g1.granted && g2.duplicate, '12 สายพันธุ์ / 7 Rarity / กันซ้ำผ่าน');
+      assert('7. Pet Data & Duplicate Pet Guard', Object.keys(PD.SPECIES).length === 28 && Object.keys(PD.RARITIES).length === 7 && g1.granted && g2.duplicate, '28 สายพันธุ์ / 7 Rarity / กันซ้ำผ่าน');
 
       // 8. Incubator, Study Acceleration, Hatch & 3D Morph Models (Stage 1-4)
       const ap = PM.ensureStore();
