@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '12.1';
+  const VERSION = '12.2';
   const THREE_CDNS = [
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
     'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
@@ -31,7 +31,8 @@
     './blox3d/zones/islandZone.js',
     './blox3d/zones/cafeZone.js',
     './blox3d/zones/obbyZone.js',
-    './blox3d/zones/pierZone.js'
+    './blox3d/zones/pierZone.js',
+    './blox3d/zones/ctrZone.js'
   ];
 
   const loadedScripts = new Set();
@@ -211,7 +212,7 @@
         '<div id="b3dTopHud" class="absolute top-2 inset-x-2 z-20 space-y-1.5 pointer-events-none">',
           '<div class="flex items-center justify-between gap-1.5 flex-wrap">',
             '<div class="flex items-center gap-1 pointer-events-auto flex-wrap">',
-              '<button type="button" id="b3dBtnWarpMap" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-110 text-slate-950 text-[11px] font-black shadow-lg">🗺️ วาร์ป 6 โซน</button>',
+              '<button type="button" id="b3dBtnWarpMap" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-110 text-slate-950 text-[11px] font-black shadow-lg">🗺️ วาร์ป 7 โซน</button>',
               '<button type="button" id="b3dBtnExitZone" class="hidden px-2.5 py-1 rounded-lg bg-rose-600/95 hover:bg-rose-500 text-white text-[11px] font-black shadow-lg">🚪 กลับ Blox Plaza</button>',
               '<button type="button" id="b3dBtnInv" class="px-2 py-1 rounded-lg bg-slate-950/80 hover:bg-slate-800 border border-cyan-400/50 text-white text-[10px] font-extrabold shadow">⭐ Lv.<span id="b3dHudLv">1</span> • 💰<span id="b3dHudGold">0</span> • 🎒<span id="b3dHudInv">0</span></button>',
               '<span id="b3dHudMp" class="px-2 py-1 rounded-lg bg-emerald-900/80 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold">👥 1</span>',
@@ -1152,7 +1153,7 @@
       }
       const grid = document.getElementById('b3dWarpGrid');
       const store = this.B3D.DataStore;
-      const zones = ['forest', 'desert', 'island', 'cafe', 'obby', 'pier'];
+      const zones = ['forest', 'desert', 'island', 'cafe', 'obby', 'pier', 'ctr']
 
       grid.innerHTML = zones.map((zid) => {
         const m = this.B3D.ZONE_META[zid];
@@ -1191,7 +1192,7 @@
         ? d.inventory.items.map((it) => '<span class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 font-bold">' + it.icon + ' ' + it.name + ' ×' + it.qty + '</span>').join('')
         : '<span class="text-slate-400">ยังไม่มีไอเทมสะสม ลองออกผจญภัยใน 6 โซนดูครับ!</span>';
 
-      const zonesHtml = ['forest', 'desert', 'island', 'cafe', 'obby', 'pier'].map((z) => {
+      const zonesHtml = ['forest', 'desert', 'island', 'cafe', 'obby', 'pier', 'ctr'].map((z) => {
         const m = this.B3D.ZONE_META[z];
         return '<div class="flex justify-between bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-slate-800"><span>' + m.icon + ' ' + m.thName + '</span><span class="text-amber-300 font-bold">' + store.getZoneStatusText(z) + '</span></div>';
       }).join('');
