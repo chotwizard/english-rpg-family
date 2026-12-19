@@ -76,6 +76,16 @@
       color: 0x06b6d4,
       portalPos: [20, 0.25, 20],
       desc: 'เหวี่ยงเบ็ดตกสัตว์ทะเล 3D ตอบคำศัพท์สะสมคอลเลกชัน'
+    },
+    ctr: {
+      id: 'ctr',
+      isHub: false,
+      name: 'CTR Turbo Speedway',
+      thName: 'สนามแข่ง CTR 6 เลน 3D',
+      icon: '🏎️',
+      color: 0xf97316,
+      portalPos: [0, 0.25, 26],
+      desc: 'ซิ่ง 6 เลน 5,568 Studs ผ่าน 5 ไบโอม (Crash Cove → สะพานลาวา) พร้อมกล่อง ? จรวด TNT & ประตูคำศัพท์!'
     }
   };
 
@@ -174,7 +184,8 @@
         island: { bossesDefeated: 0, bossTier: 1, clears: 0 },
         cafe: { cafeServed: 0, clears: 0 },
         obby: { obbyWins: 0, bestFloor: 0, clears: 0 },
-        pier: { fishCaught: 0, species: [], clears: 0 }
+        pier: { fishCaught: 0, species: [], clears: 0 },
+        ctr: { racesWon: 0, bestRank: 6, clears: 0 }
       },
       questHistory: [],
       achievements: [],
@@ -336,6 +347,7 @@
       if (zoneId === 'cafe') return 'เสิร์ฟแล้ว ' + zp.cafeServed + ' ออเดอร์';
       if (zoneId === 'obby') return 'พิชิตหอคอย ' + zp.obbyWins + ' ครั้ง • สูงสุดชั้น ' + zp.bestFloor + '/8';
       if (zoneId === 'pier') return 'ตกปลา ' + zp.fishCaught + ' ตัว • สะสม ' + (zp.species ? zp.species.length : 0) + '/8 ชนิด';
+      if (zoneId === 'ctr') return 'แชมป์ ' + (zp.racesWon || 0) + ' ครั้ง • สถิติดีสุดอันดับ ' + (zp.bestRank || '-');
       return 'ผ่าน ' + (zp.clears || 0) + ' ครั้ง';
     }
 
