@@ -535,12 +535,20 @@
     });
 
     document.getElementById('rcBtnSpeakQ').addEventListener('click', () => {
+      if (window.CTR3DEngine && window.CTR3DEngine.isActive()) {
+        window.CTR3DEngine.speakGate(isKidMode ? 0.88 : 0.96);
+        return;
+      }
       if (eng && eng.activeGate && eng.activeGate.speakText) {
         speakText(eng.activeGate.speakText, isKidMode ? 0.88 : 0.96);
       }
     });
 
     document.getElementById('rcBtnSpeakQSlow').addEventListener('click', () => {
+      if (window.CTR3DEngine && window.CTR3DEngine.isActive()) {
+        window.CTR3DEngine.speakGate(0.68);
+        return;
+      }
       if (eng && eng.activeGate && eng.activeGate.speakText) {
         speakText(eng.activeGate.speakText, 0.68);
       }
