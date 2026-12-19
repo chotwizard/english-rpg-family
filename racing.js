@@ -250,7 +250,7 @@
     if (ctrScriptPromise) return ctrScriptPromise;
     ctrScriptPromise = new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = './racing_ctr3d.js?v=8.0';
+      s.src = './racing_ctr3d.js?v=8.1';
       s.onload = () => (window.CTR3DEngine ? resolve(window.CTR3DEngine) : reject(new Error('CTR3DEngine not found')));
       s.onerror = () => { ctrScriptPromise = null; reject(new Error('โหลด racing_ctr3d.js ไม่สำเร็จ')); };
       document.head.appendChild(s);
