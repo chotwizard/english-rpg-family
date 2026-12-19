@@ -234,7 +234,8 @@
     selectedDiff: 'AUTO',
     readingPace: 'SLOW',
     activeChampId: '',
-    activeTab: 'worlds'
+    activeTab: 'worlds',
+    useCtr3d: true
   };
 
   let twoP = null;
@@ -242,6 +243,20 @@
   let rafId = null;
   let fireworkRafId = null;
   let activeDadQuiz = null;
+
+  let ctrScriptPromise = null;
+  function ensureCtr3dLoaded() {
+    if (window.CTR3DEngine) return Promise.resolve(window.CTR3DEngine);
+    if (ctrScriptPromise) return ctrScriptPromise;
+    ctrScriptPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = './racing_ctr3d.js?v=7.0';
+      s.onload = () => (window.CTR3DEngine ? resolve(window.CTR3DEngine) : reject(new Error('CTR3DEngine not found')));
+      s.onerror = () => { ctrScriptPromise = null; reject(new Error('โหลด racing_ctr3d.js ไม่สำเร็จ')); };
+      document.head.appendChild(s);
+    });
+    return ctrScriptPromise;
+  }
 
   // ==================== BOOTSTRAP & INTEGRATION ====================
   function bootstrap() {
@@ -683,6 +698,34 @@
     const trophies = g.worldTrophies || {};
     const grid = document.getElementById('rcWorldsGrid');
     grid.innerHTML = '';
+
+    // แถบสลับโหมด CTR 3D 6 เลน (Roblox Studio) vs 2.5D HD เดิม + การ์ดสนามใหญ่ 5,568 Studs
+    const ctrCard = document.createElement('div');
+    ctrCard.className = 'rounded-2xl p-3.5 border-2 border-cyan-400/80 bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-900 space-y-2.5 shadow-xl';
+    ctrCard.innerHTML =
+      '<div class="flex items-center justify-between gap-2 flex-wrap">' +
+        '<div>' +
+          '<div class="font-black text-yellow-300 text-sm">🏆 CTR 6-LANE 3D GRAND CIRCUIT (5,568 STUDS)</div>' +
+          '<div class="text-[11px] text-cyan-200">6 คัน (AI 5 คัน) • 5 ไบโอมรวด • กล่อง "?" จรวด/TNT/Blue Fire • ดริฟต์ • ประตูคำศัพท์!</div>' +
+        '</div>' +
+        '<button type="button" id="rcStartGrandCtr" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-amber-400 text-slate-950 font-black text-xs shadow-lg">🚀 ซิ่ง 6 เลน 3D!</button>' +
+      '</div>' +
+      '<div class="flex items-center justify-between text-[11px] border-t border-white/15 pt-2">' +
+        '<span class="text-slate-300">🎮 เอนจินสนามแข่ง: <b class="text-emerald-300">' + (raceState.useCtr3d ? '3D CTR 6 เลน (Roblox Style)' : '2.5D HD Arcade เดิม') + '</b></span>' +
+        '<button type="button" id="rcToggleCtrMode" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-[10px]">สลับเป็น ' + (raceState.useCtr3d ? '2.5D HD' : '3D CTR 6 เลน') + '</button>' +
+      '</div>';
+    grid.appendChild(ctrCard);
+
+    ctrCard.querySelector('#rcStartGrandCtr').addEventListener('click', () => {
+      raceState.useCtr3d = true;
+      twoP = null;
+      raceState.activeChampId = '';
+      startHybridRace('grand_circuit', raceState.selectedDiff, g.activeCarId, g.racerName);
+    });
+    ctrCard.querySelector('#rcToggleCtrMode').addEventListener('click', () => {
+      raceState.useCtr3d = !raceState.useCtr3d;
+      renderWorldsTab();
+    });
 
     WORLDS.forEach(w => {
       const unlocked = isWorldUnlocked(w);
@@ -1338,6 +1381,25 @@
     document.getElementById('rcQuestionBanner').classList.add('hidden');
     document.getElementById('rcOverlayFeedback').classList.add('hidden');
 
+    // เปิดเอนจิน CTR 6-Lane 3D (Roblox Studio Style) เมื่อเปิดใช้งาน
+    if (raceState.useCtr3d || worldId === 'grand_circuit') {
+      try {
+        const ctr = await ensureCtr3dLoaded();
+        const worldSpec = worldId === 'grand_circuit'
+          ? Object.assign({}, WORLDS[0], { id: 'tokyo', short: '5-Biome Grand Circuit', stamp: '🏆 CTR 5,568m' })
+          : world;
+        await ctr.start({
+          UNDERGLOWS,
+          playRaceSfx,
+          showOverlayBanner,
+          finishFromCtr3d: (wonFlag, snapObj) => completeHybridRace(wonFlag, snapObj)
+        }, { worldId, world: worldSpec, pace, carId: cid, racerName, cust, questions });
+        return;
+      } catch (ctrErr) {
+        console.warn('[CTR3D fallback to 2.5D]', ctrErr);
+      }
+    }
+
     const speedFactor = 1 + (cust.engineLv - 1) * 0.045;
     const nitroPower = 1 + (cust.nitroLv - 1) * 0.12;
 
@@ -1418,6 +1480,7 @@
   }
 
   function stopRaceEngine() {
+    if (window.CTR3DEngine) window.CTR3DEngine.stop();
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     if (eng) {
       clearRaceTimers();
@@ -1427,6 +1490,7 @@
   }
 
   function moveLane(delta) {
+    if (window.CTR3DEngine && window.CTR3DEngine.isActive()) { window.CTR3DEngine.steer(delta); return; }
     if (!eng || !eng.running) return;
     const next = Math.max(0, Math.min(2, eng.targetLane + delta));
     if (next !== eng.targetLane) {
@@ -1444,6 +1508,7 @@
   }
 
   function handleCenterActionBtn() {
+    if (window.CTR3DEngine && window.CTR3DEngine.isActive()) { window.CTR3DEngine.centerAction(); return; }
     if (!eng || !eng.running) return;
     if (eng.activeGate) {
       if (!eng.activeGate.dashing) {
@@ -2477,8 +2542,8 @@
   }
 
   // ==================== FINISH, VICTORY CELEBRATION & ENCOURAGEMENT ====================
-  async function completeHybridRace(won) {
-    const snap = {
+  async function completeHybridRace(won, externalSnap) {
+    const snap = externalSnap || {
       world: eng.world,
       carId: eng.carId,
       racerName: eng.racerName,
