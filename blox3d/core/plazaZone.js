@@ -17,7 +17,7 @@
     { l: 'R', w: 'Rocket', x: 0, z: -15 }, { l: 'S', w: 'Star', x: 8, z: -15 }
   ];
 
-  const PORTAL_ZONES = ['forest', 'desert', 'island', 'cafe', 'obby', 'pier'];
+  const PORTAL_ZONES = ['forest', 'desert', 'island', 'cafe', 'obby', 'pier', 'ctr'];
 
   function buildPortalGate(T, meta) {
     const g = new T.Group();
