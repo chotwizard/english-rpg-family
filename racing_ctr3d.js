@@ -671,6 +671,19 @@
     }
 
     setupUi() {
+      if (!document.getElementById('rcCtr3dMobileStyles')) {
+        const st = document.createElement('style');
+        st.id = 'rcCtr3dMobileStyles';
+        st.textContent = [
+          '#rcCtr3dMount { height: min(50vh, 360px); min-height: 280px; }',
+          '@media (min-width: 640px) { #rcCtr3dMount { height: 460px; } }',
+          '#rcCtr3dMount canvas { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; display: block !important; touch-action: none !important; }',
+          '#rcBtnLeft, #rcBtnRight, #rcBtnNitro, #rcCtrDriftBtn, #rcCtrItemBtn { touch-action: none !important; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }',
+          '#rcOverlayFeedback { z-index: 30 !important; }'
+        ].join('\n');
+        document.head.appendChild(st);
+      }
+
       const oldCanvas = document.getElementById('rcCanvas');
       const wrap = oldCanvas ? oldCanvas.parentNode : document.getElementById('rcArenaPanel');
       this.viewportWrap = wrap;
@@ -680,7 +693,7 @@
       if (!mount) {
         mount = document.createElement('div');
         mount.id = 'rcCtr3dMount';
-        mount.className = 'w-full h-[360px] sm:h-[460px] relative overflow-hidden touch-none';
+        mount.className = 'w-full relative overflow-hidden touch-none bg-slate-950';
         wrap.insertBefore(mount, oldCanvas || wrap.firstChild);
       }
       mount.innerHTML = '';
@@ -748,17 +761,22 @@
 
     setupScene() {
       const T = this.T;
-      const W = this.mountEl.clientWidth || 720;
-      const H = this.mountEl.clientHeight || 420;
+      const rect = this.mountEl.getBoundingClientRect();
+      const W = Math.max(240, Math.round(rect.width || this.mountEl.clientWidth || window.innerWidth - 24));
+      const H = Math.max(240, Math.round(rect.height || this.mountEl.clientHeight || 340));
 
       this.scene = new T.Scene();
       this.camera = new T.PerspectiveCamera(64, W / H, 0.3, 320);
-      this.camera.position.set(0, 7.2, 13);
+      this.camera.position.set(0, 7.6, 15.6);
 
       this.renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-      this.renderer.setSize(W, H, false);
       this.renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+      this.renderer.setSize(W, H, false);
+      this.renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;';
       this.mountEl.appendChild(this.renderer.domElement);
+
+      setTimeout(() => this.resizeRenderer(), 120);
+      setTimeout(() => this.resizeRenderer(), 380);
 
       this.hemi = new T.HemisphereLight(0xf0f9ff, 0x1e293b, 1.15);
       this.scene.add(this.hemi);
@@ -880,6 +898,10 @@
     // ==================== TRUE HOLD-TO-STEER CONTROLS + FULLSCREEN ====================
     bindInputs() {
       this.keysDown = {};
+      this._holdL = false;
+      this._holdR = false;
+      const cleanups = [];
+
       this._onKeyDown = (e) => {
         if (!this.running) return;
         const k = e.key.toLowerCase();
@@ -897,50 +919,77 @@
       window.addEventListener('keydown', this._onKeyDown);
       window.addEventListener('keyup', this._onKeyUp);
 
-      // Hold-to-steer on existing Left / Right mobile buttons!
-      const btnL = document.getElementById('rcBtnLeft');
-      const btnR = document.getElementById('rcBtnRight');
-      this._holdL = false;
-      this._holdR = false;
-      this._onLDown = () => { this._holdL = true; this.pointerTargetX = null; };
-      this._onLUp = () => { this._holdL = false; };
-      this._onRDown = () => { this._holdR = true; this.pointerTargetX = null; };
-      this._onRUp = () => { this._holdR = false; };
-      if (btnL) {
-        btnL.addEventListener('pointerdown', this._onLDown);
-        btnL.addEventListener('pointerup', this._onLUp);
-        btnL.addEventListener('pointerleave', this._onLUp);
-        btnL.addEventListener('pointercancel', this._onLUp);
-      }
-      if (btnR) {
-        btnR.addEventListener('pointerdown', this._onRDown);
-        btnR.addEventListener('pointerup', this._onRUp);
-        btnR.addEventListener('pointerleave', this._onRUp);
-        btnR.addEventListener('pointercancel', this._onRUp);
-      }
+      // แยก touch identifier เพื่อให้กดค้างเลี้ยว + กดค้างดริฟต์พร้อมกันบนมือถือได้ลื่น
+      const bindHoldButton = (el, onDown, onUp) => {
+        if (!el) return;
+        let activeTouchId = null;
+        const tStart = (e) => {
+          if (e.cancelable) e.preventDefault();
+          e.stopPropagation();
+          if (activeTouchId === null && e.changedTouches[0]) {
+            activeTouchId = e.changedTouches[0].identifier;
+            onDown();
+          }
+        };
+        const tEnd = (e) => {
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === activeTouchId) {
+              activeTouchId = null;
+              onUp();
+              break;
+            }
+          }
+        };
+        const pDown = (e) => { if (e.pointerType !== 'touch') onDown(); };
+        const pUp = (e) => { if (e.pointerType !== 'touch') onUp(); };
 
-      // Direct touch/drag steering anywhere on 3D viewport!
+        el.addEventListener('touchstart', tStart, { passive: false });
+        window.addEventListener('touchend', tEnd, { passive: true });
+        window.addEventListener('touchcancel', tEnd, { passive: true });
+        el.addEventListener('pointerdown', pDown);
+        el.addEventListener('pointerup', pUp);
+        el.addEventListener('pointerleave', pUp);
+
+        cleanups.push(() => {
+          el.removeEventListener('touchstart', tStart);
+          window.removeEventListener('touchend', tEnd);
+          window.removeEventListener('touchcancel', tEnd);
+          el.removeEventListener('pointerdown', pDown);
+          el.removeEventListener('pointerup', pUp);
+          el.removeEventListener('pointerleave', pUp);
+        });
+      };
+
+      bindHoldButton(
+        document.getElementById('rcBtnLeft'),
+        () => { this._holdL = true; this.pointerTargetX = null; },
+        () => { this._holdL = false; }
+      );
+      bindHoldButton(
+        document.getElementById('rcBtnRight'),
+        () => { this._holdR = true; this.pointerTargetX = null; },
+        () => { this._holdR = false; }
+      );
+      bindHoldButton(
+        document.getElementById('rcCtrDriftBtn'),
+        () => this.setDrift(true),
+        () => this.setDrift(false)
+      );
+
+      // ลากนิ้วบนจอ 3D เพื่อบังคับพวงมาลัยโดยตรง
       let dragging = false;
       const setPtrX = (clientX) => {
         const rect = this.mountEl.getBoundingClientRect();
         const norm = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
         this.pointerTargetX = Math.max(-TRACK_HALF_W + 1.2, Math.min(TRACK_HALF_W - 1.2, norm * TRACK_HALF_W));
       };
-      this.mountEl.onpointerdown = (e) => { if (!this.running) return; dragging = true; setPtrX(e.clientX); };
-      this.mountEl.onpointermove = (e) => { if (dragging && this.running) setPtrX(e.clientX); };
+      this.mountEl.onpointerdown = (e) => { if (!this.running) return; if (e.cancelable) e.preventDefault(); dragging = true; setPtrX(e.clientX); };
+      this.mountEl.onpointermove = (e) => { if (dragging && this.running) { if (e.cancelable) e.preventDefault(); setPtrX(e.clientX); } };
       this.mountEl.onpointerup = () => { dragging = false; this.pointerTargetX = null; };
       this.mountEl.onpointercancel = () => { dragging = false; this.pointerTargetX = null; };
 
       const skipBtn = document.getElementById('rcCtrSkipLobby');
       if (skipBtn) skipBtn.onclick = () => this.launchRaceFromGrid();
-
-      const driftBtn = document.getElementById('rcCtrDriftBtn');
-      if (driftBtn) {
-        driftBtn.onpointerdown = (e) => { e.preventDefault(); this.setDrift(true); };
-        driftBtn.onpointerup = () => this.setDrift(false);
-        driftBtn.onpointerleave = () => this.setDrift(false);
-        driftBtn.onpointercancel = () => this.setDrift(false);
-      }
 
       const itemBtn = document.getElementById('rcCtrItemBtn');
       if (itemBtn) itemBtn.onclick = () => this.useHeldItem();
@@ -948,16 +997,20 @@
       const fsBtn = document.getElementById('rcCtrFsBtn');
       if (fsBtn) fsBtn.onclick = () => this.toggleFullscreen();
 
+      this._cleanupMobileBtns = () => cleanups.forEach((fn) => fn());
       this._onResize = () => this.resizeRenderer();
       window.addEventListener('resize', this._onResize);
+      window.addEventListener('orientationchange', this._onResize);
     }
 
     resizeRenderer() {
       if (!this.renderer || !this.mountEl) return;
-      const w = this.mountEl.clientWidth || 720;
-      const h = this.mountEl.clientHeight || 420;
+      const rect = this.mountEl.getBoundingClientRect();
+      const w = Math.max(240, Math.round(rect.width || this.mountEl.clientWidth || window.innerWidth - 24));
+      const h = Math.max(240, Math.round(rect.height || this.mountEl.clientHeight || 340));
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
+      this.renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
       this.renderer.setSize(w, h, false);
     }
 
@@ -978,12 +1031,13 @@
         try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
       }
       setTimeout(() => this.resizeRenderer(), 120);
+      setTimeout(() => this.resizeRenderer(), 380);
     }
 
-    // Legacy single-tap nudge from racing.js
     steer(delta) {
       if (this.phase !== 'RACE') return;
-      this.player.vx += delta * 18;
+      if (this._holdL || this._holdR) return; // กันแรงเหวี่ยงซ้อนขณะกดค้างบนมือถือ
+      this.player.vx += delta * 10;
       this.player.driftDir = delta;
     }
 
@@ -1195,8 +1249,13 @@
         if (ce) ce.textContent = String(Math.max(1, Math.ceil(this.lobbyTimer)));
         if (this.lobbyTimer <= 3) this.startLights.forEach((m) => m.color.setHex(0xfacc15));
         if (this.lobbyTimer <= 0) this.launchRaceFromGrid();
-        this.camera.position.set(p.x + Math.sin(this.elapsed * 0.9) * 4, 6.8, 12.8);
-        this.camera.lookAt(0, 1.8, -10);
+        const isNarrowLob = (this.camera.aspect || 1) < 1.15;
+        this.camera.position.set(
+          p.x + Math.sin(this.elapsed * 0.9) * (isNarrowLob ? 2.4 : 4),
+          isNarrowLob ? 8.2 : 6.8,
+          isNarrowLob ? 16.5 : 12.8
+        );
+        this.camera.lookAt(0, 1.5, -8);
         return;
       }
 
@@ -1593,17 +1652,23 @@
         if (pt.life <= 0) { this.scene.remove(pt.mesh); this.particles.splice(i, 1); }
       }
 
-      // 9. Dynamic Roblox CTR Chase Camera (FOV widens to 80 on Blue Fire + tracks jump height!)
-      const tgtFov = p.blueFireTimer > 0 ? 80 : (p.nitroTimer > 0 ? 72 : 64);
+      // 9. Dynamic Roblox CTR Chase Camera (Auto-pullback for Portrait Mobile)
+      const isNarrow = (this.camera.aspect || 1) < 1.15;
+      const baseFov = isNarrow ? 72 : 64;
+      const tgtFov = p.blueFireTimer > 0 ? baseFov + 14 : (p.nitroTimer > 0 ? baseFov + 8 : baseFov);
       this.camera.fov += (tgtFov - this.camera.fov) * Math.min(1, dt * 6);
       this.camera.updateProjectionMatrix();
 
+      const camYBase = isNarrow ? 7.6 : 5.8;
+      const camZBase = isNarrow
+        ? (p.blueFireTimer > 0 ? 14.2 : 15.6)
+        : (p.blueFireTimer > 0 ? 10.4 : 11.6);
       const shkX = this.shakeTimer > 0 ? (Math.random() - 0.5) * 0.7 : 0;
       const shkY = this.shakeTimer > 0 ? (Math.random() - 0.5) * 0.5 : 0;
-      this.camera.position.x += ((p.x * 0.8 + shkX) - this.camera.position.x) * Math.min(1, dt * 7.5);
-      this.camera.position.y += ((5.8 + p.y * 0.65 + shkY) - this.camera.position.y) * Math.min(1, dt * 7);
-      this.camera.position.z = p.blueFireTimer > 0 ? 10.4 : 11.6;
-      this.camera.lookAt(p.x * 0.62, 1.8 + p.y * 0.5, -20);
+      this.camera.position.x += ((p.x * (isNarrow ? 0.65 : 0.8) + shkX) - this.camera.position.x) * Math.min(1, dt * 7.5);
+      this.camera.position.y += ((camYBase + p.y * 0.65 + shkY) - this.camera.position.y) * Math.min(1, dt * 7);
+      this.camera.position.z = camZBase;
+      this.camera.lookAt(p.x * 0.58, 1.5 + p.y * 0.5, -16);
 
       // 10. HUD Sync
       const pct = Math.min(1, p.dist / TRACK_STUDS);
@@ -1690,17 +1755,10 @@
 
       const btnL = document.getElementById('rcBtnLeft');
       const btnR = document.getElementById('rcBtnRight');
-      if (btnL) {
-        btnL.removeEventListener('pointerdown', this._onLDown);
-        btnL.removeEventListener('pointerup', this._onLUp);
-        btnL.removeEventListener('pointerleave', this._onLUp);
-        btnL.removeEventListener('pointercancel', this._onLUp);
-      }
-      if (btnR) {
-        btnR.removeEventListener('pointerdown', this._onRDown);
-        btnR.removeEventListener('pointerup', this._onRUp);
-        btnR.removeEventListener('pointerleave', this._onRUp);
-        btnR.removeEventListener('pointercancel', this._onRUp);
+      window.removeEventListener('orientationchange', this._onResize);
+      if (typeof this._cleanupMobileBtns === 'function') {
+        this._cleanupMobileBtns();
+        this._cleanupMobileBtns = null;
       }
 
       try {
