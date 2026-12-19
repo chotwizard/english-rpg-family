@@ -235,7 +235,7 @@
     readingPace: 'SLOW',
     activeChampId: '',
     activeTab: 'worlds',
-    useCtr3d: true
+    useCtr3d: false
   };
 
   let twoP = null;
