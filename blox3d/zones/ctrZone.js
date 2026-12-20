@@ -1,14 +1,7 @@
 /**
- * blox3d/zones/ctrZone.js (v12.7 — Online Real-Time Multiplayer up to 6 Players + GT 15km)
+ * blox3d/zones/ctrZone.js (v12.9 — Full All-in-One: Online 6P Multiplayer, 3-Tier AI Difficulty,
+ *                           HD 15km Curved Circuit, Custom Racing Stripes & Live Voice Announcer)
  * Blox3D Zone 7: CTR GT Grand Tour 3D
- * New Multiplayer Features:
- *   - Cross-device Real-time P2P Multiplayer (WebRTC via PeerJS, zero server setup!)
- *   - 4-Digit Room Code Lobby (Host up to 6 Real Players; empty slots auto-fill with Tough AI)
- *   - Live Livery Sync (everyone sees each player's custom car color & racing stripes!)
- *   - Real PvP Combat Sync (Homing Missiles & TNT Traps hit real friends + live Thai announcer callouts!)
- *   - Synchronized 3-2-1-GO Start & Shared 14-Gate English Focus Word Pack
- *   - Keeps all v12.6 Upgrades: Crisp HD 6-Lane Road, 15,000m 5-Biome Curved Circuit, 2yo Comfortable Speed,
- *     Zero-Stutter 60FPS Camera & Realistic Props/Widebody GT Supercars
  */
 (function () {
   'use strict';
@@ -18,10 +11,41 @@
 
   const DISPLAY_METERS = 15000;
   const TRACK_LEN = 8400;
-  const BASE_SPD = 62; // ล็อกความเร็วระดับ 2 ขวบเป็นโหมดเดียว
+  const BASE_SPD = 62; // ล็อกความเร็วระดับ 2 ขวบเป็นโหมดเดียว (ขับสบาย อ่านคำศัพท์ทัน)
   const TRACK_HALF_W = 13.4;
   const LANE_X = [-10.8, -6.5, -2.2, 2.2, 6.5, 10.8];
   const LIVERY_STORAGE_KEY = 'blox3d_ctr_livery_v1';
+  const AI_DIFF_STORAGE_KEY = 'blox3d_ctr_aidiff_v1';
+
+  const AI_DIFFS = {
+    easy: {
+      id: 'easy', label: '😊 ง่าย', desc: 'ชิลๆ น้องเล็กแซงสบาย',
+      speedMult: 0.88, smartMult: 0.65, aggroMult: 0.35, atkCd: 24, missileRate: 0.12,
+      rubAhead: 0.78, rubMid: 0.92, rubBehind: 1.02, mpPace: 0.90, boostMult: 1.14, scBoost: 1.2, scDist: 6
+    },
+    normal: {
+      id: 'normal', label: '🔥 กลาง', desc: 'สูสี แซงสนุกพอดีมือ',
+      speedMult: 1.00, smartMult: 1.00, aggroMult: 1.00, atkCd: 16, missileRate: 0.30,
+      rubAhead: 0.84, rubMid: 0.98, rubBehind: 1.08, mpPace: 0.97, boostMult: 1.22, scBoost: 1.8, scDist: 14
+    },
+    hard: {
+      id: 'hard', label: '😈 โหด', desc: 'บี้ติดดุดัน สายท้าทาย!',
+      speedMult: 1.08, smartMult: 1.25, aggroMult: 1.60, atkCd: 9, missileRate: 0.50,
+      rubAhead: 0.90, rubMid: 1.03, rubBehind: 1.16, mpPace: 1.04, boostMult: 1.34, scBoost: 2.6, scDist: 30
+    }
+  };
+
+  function loadSavedAiDiff() {
+    try {
+      const v = localStorage.getItem(AI_DIFF_STORAGE_KEY);
+      if (v && AI_DIFFS[v]) return v;
+    } catch (e) {}
+    return 'normal';
+  }
+
+  function saveAiDiff(id) {
+    try { localStorage.setItem(AI_DIFF_STORAGE_KEY, id); } catch (e) {}
+  }
 
   const PEERJS_CDNS = [
     'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
@@ -88,13 +112,14 @@
     }
   ];
 
+  // ค่าพลังพื้นฐาน AI ที่ปรับสมดุลแล้ว (คูณเพิ่ม/ลดตามปุ่ม ง่าย / กลาง / โหด)
   const AI_RIVALS = [
     { name: 'Shadow GT-R',   colorHex: '#1e293b', colorNum: 0x1e293b, accent: '#ef4444', stripe: 'twin',      glow: 0xef4444, pace: 0.975, smart: 0.68, aggro: 0.50 },
     { name: 'Rosso Viper',   colorHex: '#dc2626', colorNum: 0xdc2626, accent: '#fef08a', stripe: 'flame',     glow: 0xf97316, pace: 0.955, smart: 0.64, aggro: 0.45 },
     { name: 'Nismo Phantom', colorHex: '#f1f5f9', colorNum: 0xf1f5f9, accent: '#0ea5e9', stripe: 'checkered', glow: 0x38bdf8, pace: 0.935, smart: 0.60, aggro: 0.40 },
     { name: 'Emerald Apex',  colorHex: '#10b981', colorNum: 0x10b981, accent: '#fef08a', stripe: 'lightning', glow: 0x34d399, pace: 0.910, smart: 0.55, aggro: 0.35 },
     { name: 'Hyper Cortex',  colorHex: '#7e22ce', colorNum: 0x7e22ce, accent: '#facc15', stripe: 'dragon',    glow: 0xc084fc, pace: 0.985, smart: 0.72, aggro: 0.55 }
-  ];ด
+  ];
 
   const ITEMS = {
     missile:   { id: 'missile',   icon: '🚀', label: '🚀 ยิงจรวดล็อกเป้า!' },
@@ -152,9 +177,8 @@
       this.roomCode = '';
       this.myId = '';
       this.hostConn = null;
-      this.guestConns = new Map(); // peerId -> DataConnection
-      this.roster = [];            // [{ id, name, colorId, stripeId, slot, isHost }]
-      this.syncTimer = 0;
+      this.guestConns = new Map();
+      this.roster = [];
       this.destroyed = false;
     }
 
@@ -191,9 +215,7 @@
             conn.on('open', () => { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 300); });
             return;
           }
-          conn.on('open', () => {
-            this.guestConns.set(conn.peer, conn);
-          });
+          conn.on('open', () => { this.guestConns.set(conn.peer, conn); });
           conn.on('data', (msg) => this.handleHostReceive(conn, msg));
           conn.on('close', () => {
             this.guestConns.delete(conn.peer);
@@ -254,7 +276,7 @@
           });
         });
 
-        p.on('error', (err) => {
+        p.on('error', () => {
           if (!settled) {
             settled = true; clearTimeout(tOut);
             reject(new Error('หาห้อง ' + this.roomCode + ' ไม่พบ หรือสัญญาณขัดข้อง'));
@@ -268,7 +290,6 @@
       if (msg.t === 'hello') {
         const existing = this.roster.find((r) => r.id === conn.peer);
         if (!existing) {
-          // Find lowest unused slot 1..5
           const used = new Set(this.roster.map((r) => r.slot));
           let slot = 1;
           while (used.has(slot) && slot < 6) slot++;
@@ -295,7 +316,6 @@
       } else if (msg.t === 'st') {
         this.cb.onRemoteState(conn.peer, msg);
       } else if (msg.t === 'atk') {
-        // Relay PvP attack to everyone (including host local handler)
         this.broadcast(msg, conn.peer);
         this.cb.onRemoteAttack(msg);
       }
@@ -303,9 +323,8 @@
 
     handleGuestReceive(msg) {
       if (!msg || typeof msg !== 'object') return;
-      if (msg.t === 'full') {
-        this.cb.onRoomFull();
-      } else if (msg.t === 'lobby') {
+      if (msg.t === 'full') this.cb.onRoomFull();
+      else if (msg.t === 'lobby') {
         this.roster = msg.roster || [];
         this.cb.onLobbyUpdate(this.roster, this.roomCode, false);
       } else if (msg.t === 'start') {
@@ -1018,7 +1037,7 @@
     return { q, opts, correctDoor, headTex, doorTexes };
   }
 
-  // ==================== REGISTER ZONE 7: CTR GT GRAND TOUR MULTIPLAYER (v12.7) ====================
+  // ==================== REGISTER ZONE 7: CTR GT GRAND TOUR (v12.9) ====================
   B3D.Zones.ctr = {
     async create(ctx) {
       const T = ctx.THREE;
@@ -1082,8 +1101,11 @@
       const highway = buildDynamicHighwayMesh(T, roadMat, railMat, neonRailMat);
       scene.add(highway.group);
 
-      // Load Saved Livery & Build 6 GT Supercars (1 Local Player + 5 Rival Slots that can be Human OR AI!)
+      // Load Saved Livery & AI Difficulty
       const liveryState = loadSavedLivery();
+      let aiDiffId = loadSavedAiDiff();
+      function getAiDiff() { return AI_DIFFS[aiDiffId] || AI_DIFFS.normal; }
+
       const initColor = CAR_COLORS.find((c) => c.id === liveryState.colorId) || CAR_COLORS[0];
 
       const carShared = createSharedSupercarGeos(T);
@@ -1098,7 +1120,6 @@
         heldItem: null, mesh: playerKart
       };
 
-      // 5 Rival Slots (can dynamically switch between AI Bot and Real Online Human Player!)
       const rivals = AI_RIVALS.map((cfg, idx) => {
         const ln = idx < 2 ? idx : idx + 1;
         const mesh = buildRealisticSupercar3D(T, cfg.colorHex, cfg.colorNum, cfg.accent, cfg.stripe, cfg.glow, carShared);
@@ -1110,7 +1131,7 @@
           speed: 0, baseSpeed: BASE_SPD * cfg.pace,
           smart: cfg.smart, aggro: cfg.aggro,
           blueFireTimer: 0, nitroTimer: 0, spinTimer: 0, shieldTimer: 0,
-          decisionCd: 0.5 + idx * 0.2, attackCd: 7 + idx * 3, mesh
+          decisionCd: 0.5 + idx * 0.2, attackCd: 8 + idx * 3, mesh
         };
       });
       const allRacers = [player].concat(rivals);
@@ -1312,7 +1333,6 @@
         announcer.say('item_get', ['เย้! ได้ไอเทมแล้ว กดปุ่มปล่อยเลย!', 'ว้าว! เก็บกล่องปริศนาได้แล้ว ลุยเลย!'], 'cheer', 2);
       }
 
-      // Bind Multiplayer Slots to the 5 Rival GT Supercars!
       function applyRosterToRivals(roster) {
         const myId = mpNet.myId;
         const others = roster.filter((r) => r.id !== myId);
@@ -1346,7 +1366,6 @@
 
       function beginRaceCountdown(sharedWords) {
         if (Array.isArray(sharedWords) && sharedWords.length > 0) {
-          // Dispose previous textures & pre-bake Host's synchronized English Gates!
           bakedGates.forEach((gd) => {
             if (gd.headTex && gd.headTex !== gateHeadMat.map) gd.headTex.dispose();
             gd.doorTexes.forEach((tx, idx) => { if (tx && tx !== gateDoorMats[idx].map) tx.dispose(); });
@@ -1408,7 +1427,6 @@
             spawnTnt(atk.x, atk.dist, atk.attackerId, atk.attackerName);
           } else if (atk.kind === 'missile') {
             if (atk.targetId === player.id) {
-              // Incoming PvP missile from a real friend!
               fireMissile({ x: atk.x, dist: atk.dist, name: atk.attackerName }, player, false, atk.attackerName);
               announcer.playCrowdStinger('alarm');
               announcer.say('pvp_warn', 'ระวัง! ' + atk.attackerName + ' ยิงจรวดไล่หลังมาแล้ว กดกระโดดเร็ว!', 'urgent', 7);
@@ -1460,14 +1478,15 @@
       }
       if (hudEl) hudEl.classList.remove('hidden');
 
-      // Pre-Race Multiplayer / Solo Lobby Modal
+      // Pre-Race Lobby Modal (rebuilt cleanly so AI Difficulty bar is always present)
       let lobbyModal = document.getElementById('b3dCtrLobbyModal');
-      if (!lobbyModal && wrap) {
+      if (lobbyModal) lobbyModal.remove();
+      if (wrap) {
         lobbyModal = document.createElement('div');
         lobbyModal.id = 'b3dCtrLobbyModal';
         lobbyModal.className = 'absolute inset-0 z-40 flex items-center justify-center p-2 bg-slate-950/60 backdrop-blur-[2px]';
         lobbyModal.innerHTML = [
-          '<div class="w-full max-w-sm rounded-2xl bg-slate-950/95 border-2 border-cyan-400 p-3.5 space-y-2.5 shadow-2xl text-xs max-h-[90%] overflow-y-auto">',
+          '<div class="w-full max-w-sm rounded-2xl bg-slate-950/95 border-2 border-cyan-400 p-3.5 space-y-2.5 shadow-2xl text-xs max-h-[92%] overflow-y-auto">',
             '<div class="text-center">',
               '<div class="text-base font-black text-yellow-300">🏎️ CTR GT GRAND TOUR 15KM</div>',
               '<div class="text-[11px] text-cyan-200">เลือกซิ่งคนเดียว หรือเปิดห้องแข่งกันสูงสุด 6 เครื่องพร้อมกัน!</div>',
@@ -1476,6 +1495,14 @@
             '<div class="flex items-center gap-1.5">',
               '<input id="b3dCtrMyName" type="text" maxlength="16" placeholder="ชื่อนักแข่งของคุณ" class="flex-1 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-600 text-white font-bold text-xs">',
               '<button type="button" id="b3dCtrLobLivery" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shrink-0">🎨 แต่งรถ</button>',
+            '</div>',
+
+            '<div class="rounded-xl bg-slate-900/90 border border-slate-700 p-2 space-y-1.5">',
+              '<div class="flex items-center justify-between text-[10px]">',
+                '<span class="font-bold text-slate-300">🤖 ระดับความเก่ง AI:</span>',
+                '<span id="b3dCtrDiffDesc" class="font-bold text-amber-300">สูสี แซงสนุกพอดีมือ</span>',
+              '</div>',
+              '<div id="b3dCtrDiffBar" class="grid grid-cols-3 gap-1.5"></div>',
             '</div>',
 
             '<div id="b3dCtrLobMenu" class="space-y-2">',
@@ -1508,14 +1535,38 @@
         ].join('');
         wrap.appendChild(lobbyModal);
       }
-      if (lobbyModal) lobbyModal.classList.remove('hidden');
 
       const nameInp = document.getElementById('b3dCtrMyName');
       if (nameInp) nameInp.value = player.name;
-      document.getElementById('b3dCtrLobMenu').classList.remove('hidden');
-      document.getElementById('b3dCtrLobRoom').classList.add('hidden');
       const statusEl = document.getElementById('b3dCtrLobStatus');
-      if (statusEl) statusEl.classList.add('hidden');
+
+      function renderAiDiffButtons() {
+        const bar = document.getElementById('b3dCtrDiffBar');
+        const desc = document.getElementById('b3dCtrDiffDesc');
+        if (!bar) return;
+        const cur = getAiDiff();
+        if (desc) desc.textContent = cur.desc;
+        bar.innerHTML = ['easy', 'normal', 'hard'].map((id) => {
+          const d = AI_DIFFS[id];
+          const active = id === aiDiffId;
+          const activeCls = id === 'easy'
+            ? 'bg-emerald-500 border-white text-slate-950 shadow'
+            : (id === 'hard' ? 'bg-rose-600 border-yellow-300 text-white shadow' : 'bg-amber-400 border-white text-slate-950 shadow');
+          return '<button type="button" data-aidiff="' + id + '" class="py-1.5 rounded-lg border font-black text-xs transition ' +
+            (active ? activeCls : 'bg-slate-800 border-slate-600 text-slate-300 hover:bg-slate-700') + '">' +
+            d.label + '</button>';
+        }).join('');
+
+        bar.querySelectorAll('[data-aidiff]').forEach((btn) => {
+          btn.onclick = () => {
+            aiDiffId = btn.dataset.aidiff;
+            saveAiDiff(aiDiffId);
+            A.playSfx('pickup');
+            renderAiDiffButtons();
+          };
+        });
+      }
+      renderAiDiffButtons();
 
       function setLobbyStatus(msg, cls) {
         if (!statusEl) return;
@@ -1720,7 +1771,7 @@
           if (phase === 'LOBBY') {
             return {
               tag: '👥 CTR MULTIPLAYER LOBBY',
-              text: 'เลือกแข่งคนเดียว หรือสร้าง/เข้าร่วมห้อง 4 หลัก เพื่อซิ่งแข่งกันสูงสุด 6 คน!',
+              text: 'เลือกระดับ AI (ง่าย/กลาง/โหด) แล้วซิ่งคนเดียว หรือสร้าง/เข้าร่วมห้อง 4 หลัก สูงสุด 6 คน!',
               speak: 'Choose solo or multiplayer room to start racing!'
             };
           }
@@ -1733,7 +1784,7 @@
           }
           return {
             tag: biome.icon + (isMultiplayer ? ' ศึกออนไลน์ 6 คัน — ' : ' GT GRAND TOUR 15KM — ') + biome.th.toUpperCase(),
-            text: 'กด 🎨 ลายรถ แต่งแถบซิ่ง • โยกเลี้ยวรับโค้ง • เข้า ⚡ ทางลัด • เก็บกล่อง ? ยิงจรวดใส่คู่แข่ง!',
+            text: 'AI: ' + getAiDiff().label + ' • กด 🎨 ลายรถ แต่งแถบซิ่ง • เข้า ⚡ ทางลัด • เก็บกล่อง ? ยิงจรวด!',
             speak: 'Race fifteen kilometers through five scenic worlds!'
           };
         },
@@ -1745,7 +1796,6 @@
           elapsed += dt;
           eng.camYaw = 0;
 
-          // Lobby Showcase / Garage Preview Pause (car rotates smoothly on the sunny starting grid!)
           if (phase === 'LOBBY' || (pausedForGarage && !isMultiplayer)) {
             eng.avatar.position.x = 0; eng.avatar.position.z = 0;
             playerKart.position.set(player.x, 0, 0);
@@ -1778,7 +1828,7 @@
               A.playSfx('boost');
               announcer.playCrowdStinger('fanfare');
               announcer.say('go', isMultiplayer ? 'ไปเลยยยย! ศึกแข่งหลายคนเริ่มแล้ว ใครจะเข้าเส้นชัยคนแรก!' : 'ไปเลยยยย! ซิ่งให้สุดเลยนักซิ่งตัวน้อย!', 'hype', 7);
-              eng.showBanner('🚦 GO!! ศึก GT 6 เลน 15,000m เริ่มแล้ว!!', 'bg-emerald-400 text-slate-950');
+              eng.showBanner('🚦 GO!! ศึก GT 6 เลน 15,000m (' + getAiDiff().label + ') เริ่มแล้ว!!', 'bg-emerald-400 text-slate-950');
             }
           }
 
@@ -1866,7 +1916,7 @@
           }
           wasAirborne = jumpH > 1.8;
 
-          // 5. Network Sync (15Hz WebRTC State Broadcast!)
+          // 5. Network Sync (15Hz WebRTC State Broadcast)
           if (isMultiplayer && mpNet.connected && started) {
             netSyncAccum += dt;
             if (netSyncAccum >= 0.066) {
@@ -1965,43 +2015,44 @@
             }
           }
 
-          // 9. Update 5 Rivals (Remote Real Players interpolate smoothly; AI slots run Host/Solo AI!)
+          // 9. Update 5 Rivals (Remote Real Players + Difficulty-Scaled AI)
           const isGuestClient = isMultiplayer && !mpNet.isHost;
           rivals.forEach((rv) => {
             if (rv.isHuman || isGuestClient) {
-              // Smooth 60FPS WebRTC Interpolation for Human Players & Host-Synced AI
               if (started) {
                 rv.x += (rv.targetX - rv.x) * Math.min(1, dt * 11);
                 rv.y += (rv.targetY - rv.y) * Math.min(1, dt * 11);
-                // Dead-reckoning + snap blend for ultra-smooth forward motion!
                 const predicted = rv.dist + rv.speed * dt;
                 rv.dist = predicted + (rv.targetDist - predicted) * Math.min(1, dt * 9);
               }
             } else {
-              // Local / Host AI Driver Logic
+              // Local / Host AI Driver Logic (scales with selected AI difficulty!)
+              const df = getAiDiff();
               if (rv.blueFireTimer > 0) rv.blueFireTimer = Math.max(0, rv.blueFireTimer - dt);
               if (rv.spinTimer > 0) rv.spinTimer = Math.max(0, rv.spinTimer - dt);
               if (started) {
                 rv.decisionCd -= dt; rv.attackCd -= dt;
                 if (rv.decisionCd <= 0) {
                   rv.decisionCd = 0.45 + Math.random() * 0.45;
+                  const smartRate = Math.min(0.92, rv.smart * df.smartMult);
                   const tntNear = tntPool.find((t) => t.active && Math.abs(t.x - rv.x) < 2.8 && t.dist > rv.dist && t.dist - rv.dist < 38);
                   const scNear = shortcutPool.find((s) => s.active && s.dist > rv.dist && s.dist - rv.dist < 85);
                   const padNear = padPool.find((tp) => tp.active && tp.dist > rv.dist && tp.dist - rv.dist < 60);
                   if (tntNear) rv.targetX = Math.max(-10.8, Math.min(10.8, rv.x + (rv.x > 0 ? -4.8 : 4.8)));
                   else if (activeGate && activeGate.dist > rv.dist && activeGate.dist - rv.dist < 90) {
-                    const door = Math.random() < rv.smart ? activeGate.correctDoor : Math.floor(Math.random() * 3);
+                    const door = Math.random() < smartRate ? activeGate.correctDoor : Math.floor(Math.random() * 3);
                     rv.targetX = [-8.9, 0, 8.9][door] + (Math.random() - 0.5) * 2.8;
-                  } else if (scNear && Math.random() < rv.smart) rv.targetX = scNear.x;
+                  } else if (scNear && Math.random() < smartRate) rv.targetX = scNear.x;
                   else if (padNear) rv.targetX = padNear.x;
                   else if (Math.random() < 0.35) rv.targetX = LANE_X[Math.floor(Math.random() * 6)];
                 }
 
                 if (!inEngFocus && rv.attackCd <= 0 && rv.spinTimer <= 0) {
-                  rv.attackCd = 16 + Math.random() * 10;
-                  if (rv.dist > player.dist + 18 && rv.dist < player.dist + 55 && Math.random() < rv.aggro) {
+                  rv.attackCd = df.atkCd + Math.random() * 10;
+                  const agg = rv.aggro * df.aggroMult;
+                  if (rv.dist > player.dist + 18 && rv.dist < player.dist + 55 && Math.random() < agg) {
                     spawnTnt(rv.x, rv.dist - 5, rv.id, rv.name);
-                  } else if (rv.dist < player.dist - 14 && rv.dist > player.dist - 62 && Math.random() < rv.aggro * 0.30) {
+                  } else if (rv.dist < player.dist - 14 && rv.dist > player.dist - 62 && Math.random() < agg * df.missileRate) {
                     fireMissile(rv, player, false, rv.name);
                     announcer.playCrowdStinger('alarm');
                     announcer.say('warn_missile', ['ระวัง! มีจรวดไล่หลัง รีบกดกระโดดเลย!', 'อันตราย! คู่แข่งยิงจรวดมาแล้ว กดกระโดดหลบเร็ว!'], 'urgent', 6);
@@ -2010,10 +2061,10 @@
                 }
 
                 const gap = rv.dist - player.dist;
-                const rubber = isMultiplayer ? 0.97 : (gap > 55 ? 0.84 : (gap < -65 ? 1.08 : 0.98));
-                let aiTgt = rv.baseSpeed * rubber * (!isMultiplayer && inEngFocus ? 0.40 : 1.0);
+                const rubber = isMultiplayer ? df.mpPace : (gap > 55 ? df.rubAhead : (gap < -65 ? df.rubBehind : df.rubMid));
+                let aiTgt = rv.baseSpeed * df.speedMult * rubber * (!isMultiplayer && inEngFocus ? 0.40 : 1.0);
                 if (rv.spinTimer > 0) aiTgt *= 0.32;
-                else if (rv.blueFireTimer > 0) aiTgt *= 1.22;
+                else if (rv.blueFireTimer > 0) aiTgt *= df.boostMult;
 
                 rv.speed += (aiTgt - rv.speed) * Math.min(1, dt * 5.0);
                 rv.dist += rv.speed * dt;
@@ -2094,7 +2145,11 @@
                   announcer.playCrowdStinger('fanfare');
                   announcer.say('shortcut', 'เจ๋งสุดๆ! เจอทางลัดลับแล้ว พุ่งแซงคู่แข่งไปเลย!', 'hype', 6);
                   eng.showBanner('⚡ SHORTCUT!! เข้าทางลัดลับ พุ่งทะยานแซง!! (+180)', 'bg-yellow-300 text-slate-950');
-                } else if (!r.isHuman) { r.blueFireTimer = Math.max(r.blueFireTimer, 1.8); r.dist += 14; }
+                } else if (!r.isHuman) {
+                  const df = getAiDiff();
+                  r.blueFireTimer = Math.max(r.blueFireTimer, df.scBoost);
+                  r.dist += df.scDist;
+                }
               }
             });
           });
@@ -2150,7 +2205,7 @@
             });
           });
 
-          // Target Lock-On Ring (locks onto closest rival ahead — human OR AI!)
+          // Target Lock-On Ring
           let lockTarget = null;
           if (player.heldItem && player.heldItem.id === 'missile') {
             lockTarget = rivals.filter((a) => a.dist > player.dist - 4 && a.dist < player.dist + 165).sort((a, b) => a.dist - b.dist)[0] || null;
@@ -2210,7 +2265,7 @@
             b.ring.scale.setScalar(1 + p * 5.8); b.ringMat.opacity = Math.max(0, 0.95 * (1 - p));
           });
 
-          // 11. Dedicated English Focus Split-Gate (14 Shared Gates across 15,000m!)
+          // 11. Dedicated English Focus Split-Gate (14 Shared Gates across 15,000m)
           if (started && !activeGate && qIdx < bakedGates.length && player.dist >= nextGateDist && player.dist < TRACK_LEN - 280) {
             const gd = bakedGates[qIdx];
             gateHeadMat.map = gd.headTex; gateHeadMat.needsUpdate = true;
@@ -2265,7 +2320,7 @@
             }
           }
 
-          // 12. Pooled Sparks & Zero-Stutter Chase Camera
+          // 12. Pooled Sparks & Zero-Stutter Chase Camera (NEVER mutates camera.fov!)
           for (let i = 0; i < sparkPool.length; i++) {
             const sp = sparkPool[i];
             if (sp.life <= 0) continue;
@@ -2320,7 +2375,7 @@
             }
           }
 
-          // 14. Finish Line at 15,000m!
+          // 14. Finish Line at 15,000m
           if (player.dist >= TRACK_LEN) {
             phase = 'FINISHED';
             if (echoTimer) clearTimeout(echoTimer);
@@ -2357,7 +2412,7 @@
 
             B3D.ZoneManager.finishCurrentZone({
               status: 'success',
-              title: (isMultiplayer ? '👥 แข่งหลายคน ' : '') + 'GT Grand Tour 15km (อันดับ ' + finalRank + '/6)',
+              title: (isMultiplayer ? '👥 แข่งหลายคน ' : '') + 'GT Grand Tour 15km (' + getAiDiff().label + ' • อันดับ ' + finalRank + '/6)',
               headline: finalRank === 1 ? '🏆 แชมป์ GT Grand Tour 15,000m!' : ('🏁 เข้าเส้นชัยอันดับ ' + finalRank + ' / 6!'),
               detail: 'ผล 3 อันดับแรก: ' + top3Txt + ' • ตอบคำศัพท์ถูก ' + correctWords + '/' + bakedGates.length + ' ข้อ • คะแนนรวม ' + score,
               xp: xpGain,
