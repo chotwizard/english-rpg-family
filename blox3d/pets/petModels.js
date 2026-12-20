@@ -1,9 +1,7 @@
 /**
- * blox3d/pets/petModels.js (v12.0 — 28 Species Bespoke 3D Models)
- * Archetypes: canine, feline, aquatic, dino, avian, equine, dragon,
- *             + sorcerer (Gojo Satoru), kaiju (Godzilla 2026),
- *             + turtle (Isobu), ape (Son Goku), slug (Saiken), beetle (Chomei), ox (Gyuki)
- *             + Dynamic Multi-Tail Generator (1 to 9 tails, flame/tentacle/shell/wing6)
+ * blox3d/pets/petModels.js (v13.0 — Gojo Satoru Ultra Anime Remaster + Domain Expansion: Unlimited Void)
+ * Keeps all 28 Species intact, upgrades Gojo Satoru ('sorcerer') with realistic anime silhouette,
+ * 24-strand silver hair, Six Eyes glow, Infinity aura, Blue/Red orbs, and full 3D Unlimited Void Domain!
  */
 (function () {
   'use strict';
@@ -119,7 +117,6 @@
     return piv;
   }
 
-  // Dynamic Multi-Tail Fan (renders 1 to 9 tails cleanly!)
   function attachBijuuTails(T, tailPivot, count, style, matMain, matAccent, matBelly) {
     if (!count || count <= 0) return;
     const isFlame = style === 'flame';
@@ -151,6 +148,588 @@
       tGrp.rotation.y = -spread * 0.65;
       tailPivot.add(tGrp);
     }
+  }
+
+  // ==================== GOJO SATORU — DOMAIN EXPANSION: UNLIMITED VOID (3D + CUT-IN + AUDIO) ====================
+  function createUnlimitedVoidSkyTexture(T) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 256;
+    const ctx = c.getContext('2d');
+
+    // Deep pitch-black cosmic void backdrop
+    ctx.fillStyle = '#02030a';
+    ctx.fillRect(0, 0, 512, 256);
+
+    // Swirling electric-cyan & indigo-violet nebula bands
+    const neb1 = ctx.createRadialGradient(140, 110, 12, 140, 110, 150);
+    neb1.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
+    neb1.addColorStop(0.5, 'rgba(79, 70, 229, 0.28)');
+    neb1.addColorStop(1, 'rgba(2, 3, 10, 0)');
+    ctx.fillStyle = neb1; ctx.fillRect(0, 0, 512, 256);
+
+    const neb2 = ctx.createRadialGradient(380, 140, 10, 380, 140, 165);
+    neb2.addColorStop(0, 'rgba(192, 132, 252, 0.52)');
+    neb2.addColorStop(0.45, 'rgba(14, 165, 233, 0.25)');
+    neb2.addColorStop(1, 'rgba(2, 3, 10, 0)');
+    ctx.fillStyle = neb2; ctx.fillRect(0, 0, 512, 256);
+
+    // Infinite information light streaks across space
+    for (let i = 0; i < 64; i++) {
+      const y = (i * 19 + 7) % 256;
+      const x = (i * 53) % 512;
+      const len = 24 + (i % 5) * 26;
+      ctx.strokeStyle = i % 3 === 0 ? 'rgba(255,255,255,0.65)' : (i % 3 === 1 ? 'rgba(56,189,248,0.60)' : 'rgba(192,132,252,0.50)');
+      ctx.lineWidth = i % 4 === 0 ? 2.2 : 1.1;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y + (i % 2 === 0 ? 4 : -4)); ctx.stroke();
+    }
+
+    // Crisp twinkling stars
+    for (let s = 0; s < 190; s++) {
+      const sx = (s * 89 + 13) % 512;
+      const sy = (s * 43 + 7) % 256;
+      const r = s % 9 === 0 ? 2.2 : 1.1;
+      ctx.fillStyle = s % 5 === 0 ? '#7dd3fc' : '#ffffff';
+      ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    const tex = new T.CanvasTexture(c);
+    tex.wrapS = T.RepeatWrapping; tex.wrapT = T.ClampToEdgeWrapping;
+    return tex;
+  }
+
+  function playUnlimitedVoidAudio() {
+    if (typeof window.sfxEnabled !== 'undefined' && !window.sfxEnabled) return;
+    if (B3D.Assets && B3D.Assets.Music && B3D.Assets.Music.muted) return;
+
+    // 1. Cinematic Web Audio Sub-Bass Drop + Crystalline Void Resonance
+    try {
+      const ctx = B3D.Assets && B3D.Assets.Music && B3D.Assets.Music.ensureContext ? B3D.Assets.Music.ensureContext() : null;
+      if (ctx) {
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const now = ctx.currentTime;
+        const tone = (f1, f2, dur, wave, vol, d) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = wave;
+          o.frequency.setValueAtTime(f1, now + d);
+          o.frequency.exponentialRampToValueAtTime(Math.max(24, f2), now + d + dur);
+          g.gain.setValueAtTime(vol, now + d);
+          g.gain.exponentialRampToValueAtTime(0.001, now + d + dur);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(now + d); o.stop(now + d + dur + 0.04);
+        };
+        // Deep Domain Snap Sub-Bass Drop
+        tone(160, 28, 1.35, 'sine', 0.24, 0.15);
+        tone(110, 32, 1.15, 'sawtooth', 0.10, 0.15);
+        // Crystalline Six Eyes Shimmer Chimes
+        [880, 1174, 1568, 2093, 2637].forEach((hz, idx) => {
+          tone(hz, hz * 1.02, 0.9, 'triangle', 0.075, 0.35 + idx * 0.11);
+        });
+        // Space Collapse Hum
+        tone(68, 42, 2.2, 'sine', 0.14, 1.2);
+      }
+    } catch (e) {}
+
+    // 2. Dramatic Cool Thai Voice Callout: "กางอาณาเขต... พรมแดนไร้ขอบเขต!"
+    try {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance('กางอาณาเขต... พรมแดนไร้ขอบเขต!');
+        u.lang = 'th-TH';
+        const voices = window.speechSynthesis.getVoices() || [];
+        const thV = voices.find((v) => /th/i.test(v.lang));
+        if (thV) u.voice = thV;
+        u.pitch = 0.85; // Cool calm charismatic Gojo tone
+        u.rate = 0.92;
+        u.volume = 1.0;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  }
+
+  function showUnlimitedVoidCutIn() {
+    if (!document.getElementById('gojoVoidCss')) {
+      const st = document.createElement('style');
+      st.id = 'gojoVoidCss';
+      st.textContent = [
+        '@keyframes gojoSlashIn { 0%{opacity:0;transform:scaleY(0.1) scaleX(1.25);} 18%{opacity:1;transform:scaleY(1) scaleX(1);} 82%{opacity:1;transform:scaleY(1);} 100%{opacity:0;transform:scaleY(0.15);} }',
+        '@keyframes gojoFlash { 0%{opacity:0.92;} 40%{opacity:0.35;} 100%{opacity:0;} }',
+        '@keyframes gojoEyePulse { 0%,100%{transform:scale(1);filter:brightness(1.1);} 50%{transform:scale(1.12);filter:brightness(1.6);} }',
+        '.gojo-void-cutin { animation: gojoSlashIn 3.4s cubic-bezier(.16,1,.3,1) forwards; }',
+        '.gojo-void-flash { animation: gojoFlash 0.65s ease-out forwards; }',
+        '.gojo-sixeye-orb { animation: gojoEyePulse 1.1s ease-in-out infinite; }'
+      ].join('\n');
+      document.head.appendChild(st);
+    }
+
+    const host = document.getElementById('b3dViewportWrap') || document.body;
+    const old = document.getElementById('gojoVoidOverlay');
+    if (old) old.remove();
+
+    const wrap = document.createElement('div');
+    wrap.id = 'gojoVoidOverlay';
+    wrap.className = 'absolute inset-0 z-[65] pointer-events-none overflow-hidden flex items-center justify-center';
+    wrap.innerHTML = [
+      '<div class="gojo-void-flash absolute inset-0" style="background:radial-gradient(circle, #ffffff 0%, #38bdf8 45%, #020617 100%);"></div>',
+      '<div class="gojo-void-cutin relative w-full py-3.5 px-4 text-center border-y-2 border-cyan-300 shadow-2xl" style="background:linear-gradient(90deg, rgba(2,6,23,0.94) 0%, rgba(15,23,42,0.96) 35%, rgba(30,27,75,0.95) 65%, rgba(2,6,23,0.94) 100%); box-shadow: 0 0 40px rgba(56,189,248,0.75);">',
+        '<div class="flex items-center justify-center gap-3 mb-1">',
+          '<div class="gojo-sixeye-orb w-8 h-4 rounded-full border-2 border-white" style="background:radial-gradient(circle, #ffffff 0%, #38bdf8 45%, #1d4ed8 85%, #020617 100%); box-shadow:0 0 18px #38bdf8, 0 0 32px #22d3ee;"></div>',
+          '<span class="text-xs sm:text-sm font-black tracking-[0.35em] text-cyan-200 uppercase">領域展開 • DOMAIN EXPANSION</span>',
+          '<div class="gojo-sixeye-orb w-8 h-4 rounded-full border-2 border-white" style="background:radial-gradient(circle, #ffffff 0%, #38bdf8 45%, #1d4ed8 85%, #020617 100%); box-shadow:0 0 18px #38bdf8, 0 0 32px #22d3ee;"></div>',
+        '</div>',
+        '<div class="text-xl sm:text-3xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-white via-cyan-300 to-purple-300 drop-shadow-[0_0_16px_rgba(56,189,248,0.95)]">♾️ กางอาณาเขต : พรมแดนไร้ขอบเขต</div>',
+        '<div class="text-[11px] sm:text-xs font-extrabold tracking-[0.28em] text-indigo-200 mt-0.5">UNLIMITED VOID — INFINITY OVERLOAD</div>',
+      '</div>'
+    ].join('');
+    host.appendChild(wrap);
+    setTimeout(() => { if (wrap && wrap.parentNode) wrap.remove(); }, 3600);
+  }
+
+  function disposeGroupDeep(grp) {
+    if (!grp) return;
+    grp.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        if (Array.isArray(o.material)) o.material.forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); });
+        else { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+      }
+    });
+  }
+
+  /**
+   * Unleashes Gojo Satoru's full 3D Domain Expansion: Unlimited Void!
+   * Works in BOTH Free Roam (Blox Plaza / Zones) AND Pet Battle Arena!
+   */
+  function triggerUnlimitedVoid(petGroup, targetPos) {
+    const T = window.THREE;
+    if (!T || !petGroup || !petGroup.parent) return;
+    const scene = petGroup.parent;
+    const u = petGroup.userData;
+
+    // Clean up any previous active domain effect first
+    if (u._domainFx) {
+      scene.remove(u._domainFx.group);
+      disposeGroupDeep(u._domainFx.group);
+      u._domainFx = null;
+    }
+
+    showUnlimitedVoidCutIn();
+    playUnlimitedVoidAudio();
+    u.domainPoseTimer = 4.3;
+
+    const fxGrp = new T.Group();
+    const origin = petGroup.position.clone();
+    fxGrp.position.copy(origin);
+    scene.add(fxGrp);
+
+    // 1. Expanding Cosmic Void Dome (engulfs the entire scene!)
+    const skyTex = createUnlimitedVoidSkyTexture(T);
+    const domeMat = new T.MeshBasicMaterial({ map: skyTex, side: T.BackSide, transparent: true, opacity: 0.96, fog: false });
+    const dome = new T.Mesh(new T.SphereGeometry(38, 24, 16), domeMat);
+    dome.scale.setScalar(0.04);
+    fxGrp.add(dome);
+
+    // 2. Blazing White-Cyan Domain Expansion Barrier Shockwave Shell
+    const shellMat = new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72, wireframe: true, blending: T.AdditiveBlending });
+    const shell = new T.Mesh(new T.IcosahedronGeometry(3.2, 2), shellMat);
+    fxGrp.add(shell);
+
+    // 3. Iconic Unlimited Void Giant Black Hole + White-Cyan Event Horizon Accretion Rings
+    const bhGroup = new T.Group();
+    bhGroup.position.set(0, 7.5, -10);
+    const bhCore = new T.Mesh(new T.SphereGeometry(3.4, 20, 16), new T.MeshBasicMaterial({ color: 0x000000, fog: false }));
+    const bhRimMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false });
+    const bhRim = new T.Mesh(new T.RingGeometry(3.35, 4.45, 36), bhRimMat);
+    const bhGlowMat = new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false });
+    const bhGlow = new T.Mesh(new T.RingGeometry(4.2, 6.8, 36), bhGlowMat);
+    const accRing1 = new T.Mesh(new T.TorusGeometry(5.6, 0.16, 8, 36), new T.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.88, blending: T.AdditiveBlending, fog: false }));
+    accRing1.rotation.x = 1.2;
+    const accRing2 = new T.Mesh(new T.TorusGeometry(6.8, 0.12, 8, 36), new T.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.82, blending: T.AdditiveBlending, fog: false }));
+    accRing2.rotation.x = 1.35; accRing2.rotation.y = 0.55;
+    bhGroup.add(bhCore, bhRim, bhGlow, accRing1, accRing2);
+    bhGroup.scale.setScalar(0.01);
+    fxGrp.add(bhGroup);
+
+    // 4. 44 Infinite Information Light Streaks rushing around Gojo
+    const streaks = [];
+    const streakGeo = new T.BoxGeometry(0.11, 0.11, 5.2);
+    const streakMats = [
+      new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, fog: false }),
+      new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, fog: false }),
+      new T.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.80, blending: T.AdditiveBlending, fog: false })
+    ];
+    for (let i = 0; i < 44; i++) {
+      const m = new T.Mesh(streakGeo, streakMats[i % 3]);
+      const angle = (i / 44) * Math.PI * 2;
+      const rad = 4.2 + (i % 7) * 2.4;
+      const y = 0.8 + (i % 9) * 1.65;
+      m.position.set(Math.cos(angle) * rad, y, Math.sin(angle) * rad);
+      m.rotation.y = -angle;
+      fxGrp.add(m);
+      streaks.push({ mesh: m, angle, rad, y, spd: 1.6 + (i % 5) * 0.55 });
+    }
+
+    // 5. Ground Cosmic Mandala Circles
+    const groundRing1 = new T.Mesh(
+      new T.RingGeometry(2.4, 3.3, 32),
+      new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9, side: T.DoubleSide, blending: T.AdditiveBlending })
+    );
+    groundRing1.rotation.x = -Math.PI / 2; groundRing1.position.y = 0.14;
+    const groundRing2 = new T.Mesh(
+      new T.RingGeometry(5.5, 6.2, 32),
+      new T.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.85, side: T.DoubleSide, blending: T.AdditiveBlending })
+    );
+    groundRing2.rotation.x = -Math.PI / 2; groundRing2.position.y = 0.16;
+    fxGrp.add(groundRing1, groundRing2);
+
+    // 6. Optional Target Cosmic Stasis Cage (in Pet Battle Arena!)
+    let targetCage = null;
+    if (targetPos) {
+      targetCage = new T.Group();
+      targetCage.position.copy(targetPos).sub(origin);
+      const pillar = new T.Mesh(
+        new T.CylinderGeometry(1.8, 2.4, 18, 16, 1, true),
+        new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, side: T.DoubleSide, blending: T.AdditiveBlending })
+      );
+      pillar.position.y = 9;
+      targetCage.add(pillar);
+      [1.2, 2.4, 3.6].forEach((ry, idx) => {
+        const tr = new T.Mesh(
+          new T.TorusGeometry(2.1 + idx * 0.25, 0.11, 8, 24),
+          new T.MeshBasicMaterial({ color: idx % 2 === 0 ? 0xffffff : 0xc084fc, transparent: true, opacity: 0.92, blending: T.AdditiveBlending })
+        );
+        tr.position.y = ry; tr.rotation.x = Math.PI / 2 + (idx - 1) * 0.35;
+        targetCage.add(tr);
+      });
+      fxGrp.add(targetCage);
+    }
+
+    u._domainFx = {
+      scene, group: fxGrp, dome, domeMat, shell, shellMat, bhGroup, accRing1, accRing2,
+      streaks, groundRing1, groundRing2, targetCage, age: 0, duration: 4.4
+    };
+  }
+
+  function updateUnlimitedVoidFx(petGroup, dt) {
+    const fx = petGroup && petGroup.userData && petGroup.userData._domainFx;
+    if (!fx) return;
+    fx.age += dt;
+    const t = fx.age;
+    const dur = fx.duration;
+
+    if (t >= dur) {
+      fx.scene.remove(fx.group);
+      disposeGroupDeep(fx.group);
+      petGroup.userData._domainFx = null;
+      return;
+    }
+
+    // Keep dome centered on Gojo if he's moving around Plaza
+    fx.group.position.copy(petGroup.position);
+
+    const openP = Math.min(1, t / 0.55);
+    const fadeOut = t > (dur - 0.75) ? Math.max(0, (dur - t) / 0.75) : 1.0;
+
+    // 1. Expand Cosmic Void Dome & Rotate Starfield
+    const easeOut = 1 - Math.pow(1 - openP, 3);
+    fx.dome.scale.setScalar(0.04 + easeOut * 0.96);
+    fx.dome.rotation.y += dt * 0.38;
+    fx.domeMat.opacity = 0.96 * fadeOut;
+
+    // 2. Shockwave Shell expands rapidly & fades
+    fx.shell.scale.setScalar(1 + t * 5.2);
+    fx.shell.rotation.y += dt * 2.5;
+    fx.shellMat.opacity = Math.max(0, (1 - t / 1.1) * 0.75);
+
+    // 3. Giant Black Hole & Accretion Disks
+    const bhP = Math.min(1, Math.max(0, (t - 0.25) / 0.65));
+    fx.bhGroup.scale.setScalar((0.01 + bhP * 1.05) * fadeOut);
+    fx.accRing1.rotation.z += dt * 4.5;
+    fx.accRing2.rotation.z -= dt * 3.6;
+    fx.bhGroup.position.y = 7.6 + Math.sin(t * 2.2) * 0.45;
+
+    // 4. Infinite Information Streaks orbit at high velocity
+    for (let i = 0; i < fx.streaks.length; i++) {
+      const s = fx.streaks[i];
+      s.angle += dt * s.spd;
+      s.mesh.position.set(Math.cos(s.angle) * s.rad, s.y + Math.sin(t * 4 + i) * 0.35, Math.sin(s.angle) * s.rad);
+      s.mesh.rotation.y = -s.angle;
+      s.mesh.scale.set(1, 1, (0.7 + openP * 0.9) * fadeOut);
+    }
+
+    // 5. Ground Cosmic Mandala Circles
+    fx.groundRing1.rotation.z += dt * 3.2;
+    fx.groundRing2.rotation.z -= dt * 2.4;
+    fx.groundRing1.scale.setScalar((0.5 + easeOut * 1.15) * fadeOut);
+    fx.groundRing2.scale.setScalar((0.4 + easeOut * 1.25) * fadeOut);
+
+    if (fx.targetCage) {
+      fx.targetCage.rotation.y += dt * 5.5;
+      fx.targetCage.scale.setScalar(fadeOut);
+    }
+  }
+
+  // Auto-injected Floating "♾️ กางอาณาเขต!" button in Blox Plaza when Gojo is your active pet!
+  let activeGojoRef = null;
+  function syncGojoDomainQuickButton(petGroup) {
+    const wrap = document.getElementById('b3dViewportWrap');
+    if (!wrap) return;
+    let btn = document.getElementById('b3dGojoDomainBtn');
+    const isGojo = Boolean(petGroup && petGroup.userData && petGroup.userData.speciesId === 'gojo_satoru');
+    const inCtr = Boolean(B3D.ZoneManager && B3D.ZoneManager.currentZoneId === 'ctr');
+    const inBattle = Boolean(document.getElementById('b3dPetBattleModal') && !document.getElementById('b3dPetBattleModal').classList.contains('hidden'));
+
+    if (isGojo && !inCtr && !inBattle) {
+      activeGojoRef = petGroup;
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.id = 'b3dGojoDomainBtn';
+        btn.type = 'button';
+        btn.className = 'kid-bouncy-btn absolute bottom-[52px] left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full font-black text-xs text-white border-2 border-cyan-300 shadow-[0_0_18px_rgba(56,189,248,0.85)]';
+        btn.style.background = 'linear-gradient(90deg, #0f172a 0%, #1d4ed8 45%, #7e22ce 100%)';
+        btn.textContent = '♾️ กางอาณาเขต : พรมแดนไร้ขอบเขต!';
+        btn.onclick = () => {
+          if (activeGojoRef && activeGojoRef.parent) {
+            triggerUnlimitedVoid(activeGojoRef, null);
+          }
+        };
+        wrap.appendChild(btn);
+      }
+      btn.classList.remove('hidden');
+    } else if (btn) {
+      btn.classList.add('hidden');
+    }
+  }
+
+  // ==================== BUILD ULTRA-DETAILED ANIME GOJO SATORU 3D ====================
+  function buildGojoSatoru3D(T, rig, headPivot, legs, stage, isShiny) {
+    // Realistic Deep Midnight-Navy Jujutsu High Uniform (NOT flat black!)
+    const uniformMat = new T.MeshPhongMaterial({ color: 0x16213e, specular: 0x38bdf8, shininess: 42 });
+    const trimMat    = new T.MeshPhongMaterial({ color: 0x0f172a, specular: 0x64748b, shininess: 55 });
+    const bootMat    = new T.MeshPhongMaterial({ color: 0x111827, specular: 0x475569, shininess: 60 });
+    const skinMat    = new T.MeshPhongMaterial({ color: 0xffe4cc, specular: 0xffffff, shininess: 22 });
+    const hairMat    = new T.MeshPhongMaterial({ color: 0xf8fafc, emissive: 0xbae6fd, emissiveIntensity: 0.26, specular: 0xffffff, shininess: 95 });
+    const blindMat   = new T.MeshPhongMaterial({ color: 0x0b0f19, specular: 0x334155, shininess: 35 });
+    const goldBtnMat = new T.MeshPhongMaterial({ color: 0xfde047, emissive: 0xd97706, emissiveIntensity: 0.35, specular: 0xffffff, shininess: 120 });
+    const eyeGlowMat = new T.MeshBasicMaterial({ color: 0x38bdf8 });
+    const eyeWhiteMat= new T.MeshBasicMaterial({ color: 0xffffff });
+    const eyeDeepMat = new T.MeshBasicMaterial({ color: 0x0369a1 });
+    const blueCursedMat = new T.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.9, blending: T.AdditiveBlending });
+
+    // 1. Sleek Long Legs & Boots (y: 0.0 -> 1.02)
+    function buildAnimeLeg(lx) {
+      const piv = new T.Group();
+      piv.position.set(lx, 1.02, 0);
+      const thigh = new T.Mesh(new T.CylinderGeometry(0.135, 0.115, 0.48, 10), uniformMat);
+      thigh.position.y = -0.24; piv.add(thigh);
+      const knee = new T.Mesh(new T.SphereGeometry(0.115, 8, 8), uniformMat);
+      knee.position.y = -0.48; piv.add(knee);
+      const calf = new T.Mesh(new T.CylinderGeometry(0.112, 0.095, 0.44, 10), uniformMat);
+      calf.position.y = -0.70; piv.add(calf);
+      const boot = new T.Mesh(new T.BoxGeometry(0.21, 0.14, 0.34), bootMat);
+      boot.position.set(0, -0.95, 0.06); piv.add(boot);
+      return piv;
+    }
+    const legL = buildAnimeLeg(-0.17);
+    const legR = buildAnimeLeg(0.17);
+    rig.add(legL, legR);
+    legs.push(legL, legR);
+
+    // 2. Tailored Jujutsu High Coat + Flowing Coat Tails + High Collar + Gold Button (y: 1.0 -> 1.94)
+    const waist = new T.Mesh(new T.CylinderGeometry(0.28, 0.25, 0.30, 12), uniformMat);
+    waist.position.y = 1.15; rig.add(waist);
+
+    const chest = new T.Mesh(new T.CylinderGeometry(0.35, 0.28, 0.56, 12), uniformMat);
+    chest.scale.set(1.12, 1, 0.72);
+    chest.position.y = 1.54; chest.castShadow = true; rig.add(chest);
+
+    // Sculpted Shoulder Pads
+    [-0.38, 0.38].forEach((sx) => {
+      const sh = new T.Mesh(new T.SphereGeometry(0.16, 10, 8), uniformMat);
+      sh.position.set(sx, 1.74, 0); rig.add(sh);
+    });
+
+    // Flared Flowing Coat Tails (4 panels — sway with Infinity aura!)
+    const coatTails = new T.Group();
+    coatTails.position.y = 1.08;
+    const backCoat = new T.Mesh(new T.BoxGeometry(0.60, 0.54, 0.08), uniformMat);
+    backCoat.position.set(0, -0.22, -0.22); backCoat.rotation.x = 0.14; coatTails.add(backCoat);
+    [-0.31, 0.31].forEach((cx) => {
+      const sideCoat = new T.Mesh(new T.BoxGeometry(0.08, 0.48, 0.38), uniformMat);
+      sideCoat.position.set(cx, -0.20, -0.02); sideCoat.rotation.z = cx > 0 ? 0.12 : -0.12; coatTails.add(sideCoat);
+    });
+    const belt = new T.Mesh(new T.CylinderGeometry(0.285, 0.285, 0.08, 12), trimMat);
+    belt.scale.set(1.08, 1, 0.78); belt.position.y = 0.04; coatTails.add(belt);
+    rig.add(coatTails);
+
+    // Signature High Stand-up Collar + Gold Jujutsu High Swirl Button
+    const collar = new T.Mesh(new T.CylinderGeometry(0.22, 0.24, 0.26, 12), uniformMat);
+    collar.position.y = 1.88; rig.add(collar);
+    const goldBtn = new T.Mesh(new T.CylinderGeometry(0.055, 0.055, 0.04, 10), goldBtnMat);
+    goldBtn.rotation.x = Math.PI / 2; goldBtn.position.set(0.11, 1.84, 0.22); rig.add(goldBtn);
+
+    // Subtle glowing cyan collar trim at higher stages / Shiny
+    if (stage >= 2 || isShiny) {
+      const cTrim = new T.Mesh(new T.TorusGeometry(0.225, 0.018, 6, 18), new T.MeshBasicMaterial({ color: 0x38bdf8 }));
+      cTrim.rotation.x = Math.PI / 2; cTrim.position.y = 1.99; rig.add(cTrim);
+    }
+
+    // 3. Articulated Anime Arms + Iconic Domain Expansion Hand Sign (🤞) + Blue Palm Orb!
+    // Left Arm (cool relaxed stance holding swirling Lapse: Blue orb)
+    const armL = new T.Group();
+    armL.position.set(-0.42, 1.72, 0);
+    const uArmL = new T.Mesh(new T.CylinderGeometry(0.105, 0.092, 0.42, 8), uniformMat);
+    uArmL.position.y = -0.20; armL.add(uArmL);
+    const fArmL = new T.Mesh(new T.CylinderGeometry(0.09, 0.078, 0.38, 8), uniformMat);
+    fArmL.position.set(-0.04, -0.54, 0.12); fArmL.rotation.x = -0.55; armL.add(fArmL);
+    const handL = new T.Mesh(new T.SphereGeometry(0.085, 8, 8), skinMat);
+    handL.position.set(-0.05, -0.68, 0.24); armL.add(handL);
+    const palmBlueOrb = new T.Mesh(new T.SphereGeometry(0.14, 10, 10), blueCursedMat);
+    palmBlueOrb.position.set(-0.05, -0.66, 0.42); armL.add(palmBlueOrb);
+    armL.rotation.z = -0.14;
+    rig.add(armL);
+
+    // Right Arm (raised heroically in Gojo's Domain Expansion crossed-finger pose 🤞!)
+    const armR = new T.Group();
+    armR.position.set(0.42, 1.72, 0);
+    const uArmR = new T.Mesh(new T.CylinderGeometry(0.105, 0.092, 0.38, 8), uniformMat);
+    uArmR.position.set(0.04, -0.14, 0.16); uArmR.rotation.x = -0.82; armR.add(uArmR);
+    const fArmR = new T.Mesh(new T.CylinderGeometry(0.09, 0.075, 0.40, 8), uniformMat);
+    fArmR.position.set(-0.05, 0.08, 0.34); fArmR.rotation.x = -0.22; fArmR.rotation.z = 0.28; armR.add(fArmR);
+    const palmR = new T.Mesh(new T.SphereGeometry(0.085, 8, 8), skinMat);
+    palmR.position.set(-0.11, 0.28, 0.39); armR.add(palmR);
+    // Crossed Fingers (Index + Middle finger raised in Unlimited Void Mudra 🤞)
+    const f1 = new T.Mesh(new T.CylinderGeometry(0.024, 0.026, 0.20, 6), skinMat);
+    f1.position.set(-0.12, 0.41, 0.40); f1.rotation.z = -0.08; armR.add(f1);
+    const f2 = new T.Mesh(new T.CylinderGeometry(0.022, 0.024, 0.19, 6), skinMat);
+    f2.position.set(-0.09, 0.40, 0.42); f2.rotation.z = 0.24; armR.add(f2);
+    // Spinning Infinity Energy Halo around the crossed fingers!
+    const fingerHalo = new T.Mesh(
+      new T.TorusGeometry(0.18, 0.022, 6, 18),
+      new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9, blending: T.AdditiveBlending })
+    );
+    fingerHalo.position.set(-0.11, 0.42, 0.41);
+    armR.add(fingerHalo);
+    rig.add(armR);
+
+    // 4. Sculpted Anime Head, Blindfold, Glowing Six Eyes & 24-Strand Spiky Silver Hair (y: 2.02 -> 2.75)
+    const neck = new T.Mesh(new T.CylinderGeometry(0.11, 0.12, 0.22, 10), skinMat);
+    neck.position.y = 1.98; rig.add(neck);
+
+    headPivot.position.set(0, 2.26, 0.02);
+    const skull = new T.Mesh(new T.SphereGeometry(0.32, 16, 14), skinMat);
+    skull.scale.set(0.92, 1.05, 0.94);
+    headPivot.add(skull);
+
+    // Confident Anime Smirk
+    const smirk = new T.Mesh(new T.TorusGeometry(0.075, 0.012, 5, 10, Math.PI * 0.65), new T.MeshBasicMaterial({ color: 0x9a3412 }));
+    smirk.rotation.z = Math.PI + 0.35;
+    smirk.position.set(0.02, -0.12, 0.285);
+    headPivot.add(smirk);
+
+    // Sleek Black Blindfold + Back Tie Knot + Flowing Ribbons (looks awesome from behind too!)
+    const blindBand = new T.Mesh(new T.CylinderGeometry(0.318, 0.312, 0.19, 18), blindMat);
+    blindBand.scale.set(0.93, 1, 0.96);
+    blindBand.position.y = 0.06;
+    if (stage >= 2) blindBand.rotation.z = 0.12; // Slightly lifted on one side to reveal dazzling Six Eyes!
+    headPivot.add(blindBand);
+
+    const knot = new T.Mesh(new T.SphereGeometry(0.075, 8, 8), blindMat);
+    knot.position.set(0, 0.06, -0.31); headPivot.add(knot);
+    [-0.07, 0.07].forEach((rx) => {
+      const rib = new T.Mesh(new T.BoxGeometry(0.055, 0.28, 0.025), blindMat);
+      rib.position.set(rx, -0.08, -0.34);
+      rib.rotation.x = 0.28; rib.rotation.z = rx * 2.2;
+      headPivot.add(rib);
+    });
+
+    // Dazzling Celestial Six Eyes (ริคุกัน — radiant ice-blue glowing eyes!)
+    [-0.115, 0.115].forEach((ex, idx) => {
+      // Stage 1: glowing slits through blindfold; Stage 2+: blazing full Six Eyes!
+      const isRevealed = stage >= 2 || idx === 1;
+      const eyeGrp = new T.Group();
+      eyeGrp.position.set(ex, isRevealed && stage >= 2 ? 0.02 : 0.055, 0.295);
+      const sclera = new T.Mesh(new T.SphereGeometry(0.058, 10, 8), eyeWhiteMat);
+      sclera.scale.set(1.25, 0.72, 0.4); eyeGrp.add(sclera);
+      const iris = new T.Mesh(new T.SphereGeometry(0.044, 10, 8), eyeGlowMat);
+      iris.scale.set(1.1, 0.85, 0.5); iris.position.z = 0.014; eyeGrp.add(iris);
+      const pupil = new T.Mesh(new T.SphereGeometry(0.022, 8, 8), eyeDeepMat);
+      pupil.position.z = 0.028; eyeGrp.add(pupil);
+      const sparkle = new T.Mesh(new T.SphereGeometry(0.015, 6, 6), eyeWhiteMat);
+      sparkle.position.set(0.015, 0.014, 0.036); eyeGrp.add(sparkle);
+      headPivot.add(eyeGrp);
+    });
+
+    // Lush 24-Strand Sculpted Silver-White Anime Hair (Sweeping Spikes All Around!)
+    const hairCap = new T.Mesh(new T.SphereGeometry(0.34, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+    hairCap.scale.set(0.96, 0.96, 1.0);
+    hairCap.position.set(0, 0.09, -0.02);
+    headPivot.add(hairCap);
+
+    // Upper Crown Flowing Spikes (12 main spikes sweeping upward & slightly back)
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const len = i % 2 === 0 ? 0.44 : 0.34;
+      const spk = new T.Mesh(new T.ConeGeometry(0.115, len, 5), hairMat);
+      spk.position.set(Math.cos(a) * 0.20, 0.32 + (i % 3) * 0.05, Math.sin(a) * 0.19 - 0.03);
+      spk.rotation.set(Math.sin(a) * 0.55 - 0.22, 0, -Math.cos(a) * 0.55);
+      headPivot.add(spk);
+    }
+    // Top Dramatic Center Spikes (6 tall anime locks)
+    [
+      [0, 0.48, 0.04, -0.25, 0],
+      [-0.12, 0.45, 0.08, -0.12, 0.32],
+      [0.12, 0.45, 0.08, -0.12, -0.32],
+      [-0.08, 0.46, -0.10, -0.45, 0.20],
+      [0.08, 0.46, -0.10, -0.45, -0.20],
+      [0, 0.44, -0.18, -0.62, 0]
+    ].forEach(([hx, hy, hz, rx, rz]) => {
+      const spk = new T.Mesh(new T.ConeGeometry(0.12, 0.46, 5), hairMat);
+      spk.position.set(hx, hy, hz); spk.rotation.set(rx, 0, rz);
+      headPivot.add(spk);
+    });
+    // Back & Side Tapered Hair Locks (6 locks framing the back/sides so back view looks super cool!)
+    for (let b = 0; b < 6; b++) {
+      const ang = Math.PI * 0.65 + (b / 5) * Math.PI * 1.7;
+      const lock = new T.Mesh(new T.ConeGeometry(0.105, 0.34, 5), hairMat);
+      lock.position.set(Math.cos(ang) * 0.27, 0.10, Math.sin(ang) * 0.26);
+      lock.rotation.set(Math.sin(ang) * 0.85, 0, -Math.cos(ang) * 0.85);
+      headPivot.add(lock);
+    }
+    rig.add(headPivot);
+
+    // 5. Translucent Shimmering Infinity Barrier Shell + Orbiting Lapse Blue (อาโอะ) & Reversal Red (อากะ)
+    const infinityShell = new T.Mesh(
+      new T.IcosahedronGeometry(1.18, 1),
+      new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, wireframe: true, blending: T.AdditiveBlending })
+    );
+    infinityShell.position.y = 1.48;
+    rig.add(infinityShell);
+
+    const makeCursedOrb = (coreHex, haloHex) => {
+      const og = new T.Group();
+      og.add(new T.Mesh(new T.SphereGeometry(0.20, 12, 10), new T.MeshBasicMaterial({ color: 0xffffff })));
+      og.add(new T.Mesh(new T.SphereGeometry(0.29, 12, 10), new T.MeshBasicMaterial({ color: coreHex, transparent: true, opacity: 0.78, blending: T.AdditiveBlending })));
+      const ring = new T.Mesh(new T.TorusGeometry(0.36, 0.032, 6, 18), new T.MeshBasicMaterial({ color: haloHex, transparent: true, opacity: 0.9, blending: T.AdditiveBlending }));
+      ring.rotation.x = Math.PI / 2;
+      og.add(ring);
+      return og;
+    };
+
+    const orbBlue = makeCursedOrb(0x22d3ee, 0x38bdf8);
+    const orbRed  = makeCursedOrb(0xef4444, 0xf43f5e);
+    const orbPurp = stage >= 3 ? makeCursedOrb(0xa855f7, 0xe879f9) : null;
+
+    // 6 Rising Cursed Energy Wisps
+    const wisps = [];
+    const wispGeo = new T.OctahedronGeometry(0.075, 0);
+    const wispMat = new T.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.85, blending: T.AdditiveBlending });
+    for (let w = 0; w < 6; w++) {
+      const m = new T.Mesh(wispGeo, wispMat);
+      rig.add(m);
+      wisps.push({ mesh: m, phase: (w / 6) * Math.PI * 2, rad: 0.62 + (w % 3) * 0.18 });
+    }
+
+    return { armL, armR, coatTails, fingerHalo, palmBlueOrb, infinityShell, orbBlue, orbRed, orbPurp, wisps };
   }
 
   function normalizePetInput(petOrId, legacyHex) {
@@ -199,54 +778,16 @@
     const headPivot = new T.Group();
     const tailPivot = new T.Group();
     let wingL = null, wingR = null;
+    let gojoParts = null;
     const customOrbitColors = [];
 
-    // -------- NEW BESPOKE ARCHETYPE 1: SORCERER (GOJO SATORU) --------
+    // -------- ULTRA ANIME REMASTER: GOJO SATORU ('sorcerer') --------
     if (arch === 'sorcerer') {
-      const uniformMat = new T.MeshStandardMaterial({ color: 0x111827, roughness: 0.42, metalness: 0.25 });
-      const skinMat = new T.MeshStandardMaterial({ color: 0xffe4c4, roughness: 0.4 });
-      const hairMat = new T.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xbae6fd, emissiveIntensity: 0.22, roughness: 0.35 });
-      const blindMat = new T.MeshStandardMaterial({ color: 0x09090b, roughness: 0.6 });
-      const sixEyesMat = new T.MeshBasicMaterial({ color: 0x22d3ee });
-
-      const torso = new T.Mesh(new T.BoxGeometry(0.92, 1.15, 0.56), uniformMat);
-      torso.position.y = 1.48; torso.castShadow = true; rig.add(torso);
-      const collar = new T.Mesh(new T.BoxGeometry(0.68, 0.36, 0.62), uniformMat);
-      collar.position.y = 2.08; rig.add(collar);
-
-      headPivot.position.set(0, 2.52, 0);
-      headPivot.add(new T.Mesh(new T.BoxGeometry(0.76, 0.76, 0.74), skinMat));
-      // Blindfold with subtle Six Eyes cyan glint at higher stages
-      const band = new T.Mesh(new T.BoxGeometry(0.8, 0.28, 0.78), blindMat);
-      band.position.y = 0.08; headPivot.add(band);
-      if (info.stage >= 2) {
-        [-0.18, 0.18].forEach((ex) => {
-          const e = new T.Mesh(new T.BoxGeometry(0.14, 0.08, 0.05), sixEyesMat);
-          e.position.set(ex, 0.08, 0.4); headPivot.add(e);
-        });
-      }
-      // Spiky Silver-White Hair
-      const hairBase = new T.Mesh(new T.BoxGeometry(0.84, 0.32, 0.82), hairMat);
-      hairBase.position.y = 0.42; headPivot.add(hairBase);
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        const spike = new T.Mesh(new T.ConeGeometry(0.18, 0.56, 4), hairMat);
-        spike.position.set(Math.cos(a) * 0.28, 0.62, Math.sin(a) * 0.26);
-        spike.rotation.set(Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45);
-        headPivot.add(spike);
-      }
-      rig.add(headPivot);
-
-      const armL = buildLeg(T, uniformMat, skinMat, 0.3, 0.85, 0.32, -0.62, 1.98, 0);
-      const armR = buildLeg(T, uniformMat, skinMat, 0.3, 0.85, 0.32, 0.62, 1.98, 0);
-      armR.rotation.x = -0.9; // Signature hand-sign raise
-      rig.add(armL, armR);
-      legs.push(buildLeg(T, uniformMat, uniformMat, 0.34, 0.9, 0.38, -0.24, 0.92, 0));
-      legs.push(buildLeg(T, uniformMat, uniformMat, 0.34, 0.9, 0.38, 0.24, 0.92, 0));
-      legs.forEach((l) => rig.add(l));
-      customOrbitColors.push(0x38bdf8, 0xef4444, 0xa855f7, 0xfef08a); // Blue, Red, Hollow Purple, Void!
+      gojoParts = buildGojoSatoru3D(T, rig, headPivot, legs, info.stage, app.shiny);
+      root.add(gojoParts.orbBlue, gojoParts.orbRed);
+      if (gojoParts.orbPurp) root.add(gojoParts.orbPurp);
     }
-    // -------- NEW BESPOKE ARCHETYPE 2: KAIJU (GODZILLA MINUS ZERO 2026) --------
+    // -------- KAIJU (GODZILLA MINUS ZERO 2026) --------
     else if (arch === 'kaiju') {
       const skinDark = new T.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.78, metalness: 0.15 });
       const finBlue = new T.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.95, roughness: 0.18 });
@@ -267,7 +808,6 @@
       });
       rig.add(headPivot);
 
-      // Iconic Jagged Glowing Blue Dorsal Fins (2026 Heat Ray Ver.)
       for (let i = 0; i < 6; i++) {
         const h = i === 2 || i === 3 ? 1.05 : (0.68 + (i % 2) * 0.15);
         const fin = new T.Mesh(new T.ConeGeometry(0.28, h, 4), finBlue);
@@ -285,7 +825,6 @@
       }
       rig.add(tailPivot);
 
-      // Heavy kaiju legs & clawed arms
       [[-0.58, 0.72, 0], [0.58, 0.72, 0]].forEach(([lx, ly, lz]) => {
         const lg = buildLeg(T, skinDark, skinDark, 0.46, 0.72, 0.58, lx, ly, lz);
         rig.add(lg); legs.push(lg);
@@ -296,7 +835,7 @@
       });
       customOrbitColors.push(0x38bdf8, 0x0ea5e9, 0x7dd3fc, 0x22d3ee);
     }
-    // -------- NEW BIJUU ARCHETYPES (TURTLE / APE / SLUG / BEETLE / OX) --------
+    // -------- BIJUU ARCHETYPES --------
     else if (arch === 'turtle') {
       const shell = new T.Mesh(new T.SphereGeometry(0.88, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.65), matBody);
       shell.scale.set(1.15, 0.92, 1.25); shell.position.y = 0.65; shell.castShadow = true; rig.add(shell);
@@ -340,7 +879,6 @@
       [-0.28, 0.28].forEach((ex) => { const e = buildExpressiveEye(T, sp.colors.eye, 0x0f172a, 0.9); e.position.set(ex, 0.06, 0.37); headPivot.add(e); });
       rig.add(headPivot);
       tailPivot.position.set(0, 0.82, -0.72); rig.add(tailPivot);
-      // 6 Beetle Wings + 1 Main Tail = 7 Tails!
       wingL = new T.Group(); wingL.position.set(-0.56, 1.18, 0);
       wingR = new T.Group(); wingR.position.set(0.56, 1.18, 0);
       for (let w = 0; w < 3; w++) {
@@ -360,7 +898,7 @@
       tailPivot.position.set(0, 0.88, -0.78); rig.add(tailPivot);
       [[-0.5, 0.68, 0.48], [0.5, 0.68, 0.48]].forEach(([lx, ly, lz]) => { const l = buildLeg(T, matBody, matBelly, 0.34, 0.68, 0.36, lx, ly, lz); rig.add(l); legs.push(l); });
     }
-    // -------- 7 ORIGINAL ARCHETYPES (CANINE / FELINE / AQUATIC / DINO / AVIAN / EQUINE / DRAGON) --------
+    // -------- 7 ORIGINAL ARCHETYPES --------
     else if (arch === 'canine') {
       const torso = new T.Mesh(new T.BoxGeometry(0.92, 0.78, 1.48), matBody); torso.position.y = 0.72; torso.castShadow = true; rig.add(torso);
       const ruff = new T.Mesh(new T.BoxGeometry(1.06, 0.62, 0.56), matBelly); ruff.position.set(0, 0.86, 0.58); rig.add(ruff);
@@ -412,14 +950,13 @@
       [[-0.42, 0.54, 0.48], [0.42, 0.54, 0.48], [-0.42, 0.54, -0.48], [0.42, 0.54, -0.48]].forEach(([lx, ly, lz]) => { const l = buildLeg(T, matBody, matAccent, 0.28, 0.54, 0.28, lx, ly, lz); rig.add(l); legs.push(l); });
     }
 
-    // Attach dynamic multi-tail fan (for Bijuu 1-9 & Eclipse Kitsune, or default 1 tail)
     if (sp.tailCount && sp.tailCount >= 1) {
       attachBijuuTails(T, tailPivot, sp.tailCount, sp.tailStyle || 'normal', matBody, matAccent, matBelly);
     } else if (tailPivot.children.length === 0 && arch !== 'sorcerer' && arch !== 'kaiju') {
       attachBijuuTails(T, tailPivot, 1, 'normal', matBody, matAccent, matBelly);
     }
 
-    // Evolution morphs (skip generic horns/wings on Gojo/Godzilla/Bijuu with custom silhouette)
+    // Evolution morphs (skip generic horns/wings/donut halo on Gojo & Godzilla!)
     if (stSpec.hasHorns && arch !== 'sorcerer' && arch !== 'kaiju') {
       const hornH = 0.45 + info.stage * 0.16;
       if (arch === 'equine') {
@@ -442,15 +979,30 @@
     if (stSpec.hasArmor && arch !== 'sorcerer' && arch !== 'kaiju') {
       [-0.64, 0.64].forEach((sx) => { const pl = new T.Mesh(new T.BoxGeometry(0.36, 0.34, 0.62), matArmor); pl.position.set(sx, 1.16, 0.32); rig.add(pl); });
     }
-    if (stSpec.hasCrown && arch !== 'kaiju') {
+    if (stSpec.hasCrown && arch !== 'sorcerer' && arch !== 'kaiju') {
       const halo = new T.Mesh(new T.TorusGeometry(0.46, 0.065, 8, 20), matGold);
       halo.rotation.x = Math.PI / 2; halo.position.set(0, 0.92, 0); headPivot.add(halo);
     }
 
-    // Aura & Orbiters (Secret / Mythical / Evolved / Shiny)
+    // Aura & Orbiters
     let auraRing = null;
+    let auraRingOuter = null;
     const orbiters = [];
-    if (stSpec.auraIntensity > 0 || rar.rank >= 5 || app.shiny || arch === 'sorcerer' || arch === 'kaiju') {
+
+    if (arch === 'sorcerer') {
+      // Custom Dual Counter-Rotating Infinity Rings beneath Gojo's feet!
+      auraRing = new T.Mesh(
+        new T.RingGeometry(0.75, 1.02, 32),
+        new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.82, side: T.DoubleSide, blending: T.AdditiveBlending })
+      );
+      auraRing.rotation.x = -Math.PI / 2; auraRing.position.y = 0.06; root.add(auraRing);
+
+      auraRingOuter = new T.Mesh(
+        new T.RingGeometry(1.12, 1.28, 32),
+        new T.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.68, side: T.DoubleSide, blending: T.AdditiveBlending })
+      );
+      auraRingOuter.rotation.x = -Math.PI / 2; auraRingOuter.position.y = 0.08; root.add(auraRingOuter);
+    } else if (stSpec.auraIntensity > 0 || rar.rank >= 5 || app.shiny || arch === 'kaiju') {
       auraRing = new T.Mesh(
         new T.RingGeometry(0.95, 1.28, 24),
         new T.MeshBasicMaterial({ color: app.shiny ? 0xfef08a : (arch === 'kaiju' ? 0x38bdf8 : elem.hex), transparent: true, opacity: Math.max(0.52, stSpec.auraIntensity || 0.65), side: T.DoubleSide })
@@ -468,16 +1020,26 @@
       }
     }
 
-    const baseScale = (stSpec.scale || 1.0) * (arch === 'kaiju' ? 1.12 : 1.0);
+    // Heroic balanced scale for Gojo (tall & sleek without clipping label/screen)
+    const baseScale = arch === 'sorcerer'
+      ? (0.94 + (info.stage - 1) * 0.07)
+      : (stSpec.scale || 1.0) * (arch === 'kaiju' ? 1.12 : 1.0);
     rig.scale.setScalar(baseScale);
+
+    // Explicit nameplate Y offset so labels NEVER overlap Gojo's or Godzilla's face!
+    const labelYOffset = arch === 'sorcerer'
+      ? (3.55 * baseScale)
+      : (arch === 'kaiju' ? (3.85 * baseScale) : (2.35 * baseScale + 0.35));
 
     root.userData = {
       petType: sp.id, bodyMat: matBody, wingL, wingR, tail: tailPivot,
-      rig, accentMat: matAccent, headPivot, tailPivot, legs, auraRing, orbiters,
+      rig, accentMat: matAccent, headPivot, tailPivot, legs, auraRing, auraRingOuter, orbiters,
+      gojoParts, labelYOffset,
       speciesId: sp.id, pattern: app.pattern,
       canFly: Boolean(stSpec.canFly || arch === 'avian' || arch === 'aquatic' || arch === 'beetle' || arch === 'sorcerer'),
       stage: info.stage, branchId: info.branchId, rarity: info.rarity, element: sp.element,
-      baseScale, animState: 'idle', attackTimer: 0, emoteTimer: 0, emoteKind: 'happy'
+      baseScale, animState: 'idle', attackTimer: 0, emoteTimer: 0, emoteKind: 'happy',
+      domainPoseTimer: 0, _domainFx: null
     };
     return root;
   }
@@ -488,6 +1050,14 @@
   function animate(petGroup, state, dt, elapsed) {
     if (!petGroup || !petGroup.userData || !petGroup.userData.rig) return;
     const u = petGroup.userData, rig = u.rig, t = elapsed || 0;
+
+    // Sync Gojo quick Domain button & active Unlimited Void 3D animation!
+    if (u.speciesId === 'gojo_satoru') {
+      syncGojoDomainQuickButton(petGroup);
+      if (u._domainFx) updateUnlimitedVoidFx(petGroup, dt);
+      if (u.domainPoseTimer > 0) u.domainPoseTimer = Math.max(0, u.domainPoseTimer - dt);
+    }
+
     let active = state || 'idle';
     if (u.attackTimer > 0) { u.attackTimer = Math.max(0, u.attackTimer - dt); active = 'attack'; }
     else if (u.emoteTimer > 0) { u.emoteTimer = Math.max(0, u.emoteTimer - dt); active = 'emote'; }
@@ -495,7 +1065,60 @@
 
     rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
     if (u.pattern === 'rainbow' && u.bodyMat) u.bodyMat.color.setHSL((t * 0.22) % 1, 0.35, 0.92);
-    if (u.auraRing) u.auraRing.rotation.z += dt * (active === 'attack' ? 4.2 : 1.6);
+    if (u.auraRing) u.auraRing.rotation.z += dt * (u.domainPoseTimer > 0 ? 6.5 : (active === 'attack' ? 4.2 : 1.8));
+    if (u.auraRingOuter) u.auraRingOuter.rotation.z -= dt * (u.domainPoseTimer > 0 ? 5.2 : 1.4);
+
+    // Special Bespoke Animation for Gojo Satoru
+    if (u.gojoParts) {
+      const gp = u.gojoParts;
+      const inDomain = u.domainPoseTimer > 0;
+      const orbSpd = inDomain ? 6.8 : (active === 'attack' ? 4.8 : 2.1);
+      const orbRad = inDomain ? 1.55 : 1.18;
+
+      // Levitation hover (ascends dramatically during Unlimited Void!)
+      const hoverY = inDomain ? (1.15 + Math.sin(t * 6) * 0.14) : (0.28 + Math.sin(t * 3.4) * 0.12);
+      rig.position.y = hoverY;
+      if (active === 'attack') {
+        const l = Math.sin((1 - u.attackTimer / 0.65) * Math.PI);
+        rig.position.z = l * 1.1; rig.position.y = hoverY + l * 0.45;
+      }
+
+      // Coat tails gently billow in cursed energy wind
+      gp.coatTails.rotation.x = Math.sin(t * (inDomain ? 9 : 4.2)) * (inDomain ? 0.16 : 0.06);
+      gp.fingerHalo.rotation.z += dt * (inDomain ? 10 : 3.5);
+      gp.fingerHalo.scale.setScalar(inDomain ? (1.45 + Math.sin(t * 14) * 0.2) : 1.0);
+      gp.palmBlueOrb.scale.setScalar(0.88 + Math.sin(t * 7) * 0.16);
+      gp.infinityShell.rotation.y += dt * (inDomain ? 3.2 : 0.7);
+      gp.infinityShell.rotation.x += dt * 0.35;
+      gp.infinityShell.material.opacity = inDomain ? 0.38 : (0.11 + Math.sin(t * 3.5) * 0.04);
+
+      // Orbiting Blue (อาโอะ) & Red (อากะ) Energy Spheres!
+      const aB = t * orbSpd;
+      const aR = aB + Math.PI;
+      gp.orbBlue.position.set(Math.cos(aB) * orbRad, hoverY + 1.55 + Math.sin(t * 3.2) * 0.28, Math.sin(aB) * orbRad);
+      gp.orbBlue.rotation.y += dt * 4;
+      gp.orbRed.position.set(Math.cos(aR) * orbRad, hoverY + 1.55 + Math.cos(t * 3.2) * 0.28, Math.sin(aR) * orbRad);
+      gp.orbRed.rotation.y -= dt * 4;
+      if (gp.orbPurp) {
+        const aP = -t * (orbSpd * 0.85);
+        gp.orbPurp.position.set(Math.cos(aP) * (orbRad * 0.85), hoverY + 2.35 + Math.sin(t * 4) * 0.2, Math.sin(aP) * (orbRad * 0.85));
+        gp.orbPurp.rotation.z += dt * 5;
+      }
+
+      // Rising Cursed Energy Wisps
+      gp.wisps.forEach((w, idx) => {
+        const prog = ((t * (inDomain ? 1.4 : 0.65) + idx / 6) % 1);
+        const ang = t * 1.4 + w.phase;
+        w.mesh.position.set(Math.cos(ang) * w.rad, 0.2 + prog * 2.5, Math.sin(ang) * w.rad);
+        w.mesh.scale.setScalar(Math.sin(prog * Math.PI) * (inDomain ? 1.5 : 1.0));
+      });
+
+      // Slight stride sway on legs when moving
+      const moveAmt = (active === 'walk' || active === 'run') ? 0.22 : 0.04;
+      u.legs.forEach((lg, idx) => { lg.rotation.x = Math.sin(t * 5) * moveAmt * (idx === 0 ? 1 : -1) + (inDomain ? 0.14 : 0); });
+      return;
+    }
+
     if (u.orbiters) u.orbiters.forEach((o) => { const a = t * 2.5 + o.phase; o.mesh.position.set(Math.cos(a) * 1.55, 1.35 + Math.sin(t * 3 + o.phase) * 0.35, Math.sin(a) * 1.55); o.mesh.rotation.y += dt * 3; });
     if (u.tailPivot) u.tailPivot.rotation.y = Math.sin(t * (active === 'run' ? 11 : 4.2)) * 0.28;
 
@@ -536,7 +1159,7 @@
     };
 
     if (sp.bodyArchetype === 'kaiju') { chirp(f0 * 1.4, 52, 0.72, 'sawtooth', 0.16, 0); chirp(95, 40, 0.65, 'square', 0.1, 0.08); }
-    else if (sp.bodyArchetype === 'sorcerer') { chirp(520, 1040, 0.25, 'sine', 0.11, 0); chirp(1040, 780, 0.3, 'triangle', 0.09, 0.14); }
+    else if (sp.bodyArchetype === 'sorcerer') { chirp(660, 1320, 0.22, 'sine', 0.11, 0); chirp(1320, 990, 0.32, 'triangle', 0.10, 0.14); }
     else chirp(f0 * 1.1, f0 * 0.65, 0.26, 'sawtooth', 0.11, 0);
   }
 
@@ -562,5 +1185,8 @@
     };
   }
 
-  B3D.Pets.Models = { createPetPatternTexture, buildAdvancedPet3D, animate, triggerAttackAnim, triggerEmote, playPetCry, createEvolutionEffect };
+  B3D.Pets.Models = {
+    createPetPatternTexture, buildAdvancedPet3D, animate, triggerAttackAnim, triggerEmote,
+    playPetCry, createEvolutionEffect, triggerUnlimitedVoid, syncGojoDomainQuickButton
+  };
 })();
