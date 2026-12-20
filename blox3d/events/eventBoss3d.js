@@ -434,22 +434,22 @@
       else if (this.bossId === 'titan_kaiju') this.bossMesh = buildTitanKaijuColossus(T);
       else this.bossMesh = buildHeianSukunaColossus(T);
 
-      this.bossBasePos = new T.Vector3(2.2, 0.1, -4.6);
+      this.bossBasePos = new T.Vector3(1.5, 0.1, -4.2);
       this.bossMesh.position.copy(this.bossBasePos);
-      this.bossMesh.rotation.y = -0.32;
+      this.bossMesh.rotation.y = -0.26;
       this.scene.add(this.bossMesh);
 
       // Boss Hexagonal Energy Shield Dome
       this.shieldMat = new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.44, wireframe: true, blending: T.AdditiveBlending });
       this.shieldDome = new T.Mesh(new T.IcosahedronGeometry(4.4, 2), this.shieldMat);
-      this.shieldDome.position.set(2.2, 3.6, -4.6);
+      this.shieldDome.position.set(1.5, 3.6, -4.2);
       this.shieldDome.visible = false;
       this.scene.add(this.shieldDome);
 
       // Boss Charge-Up Ultimate Sphere
       this.chargeMat = new T.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.9, blending: T.AdditiveBlending });
       this.chargeOrb = new T.Mesh(new T.SphereGeometry(1.5, 16, 12), this.chargeMat);
-      this.chargeOrb.position.set(1.6, 3.8, -1.8);
+      this.chargeOrb.position.set(1.1, 3.8, -1.5);
       this.chargeOrb.visible = false;
       this.scene.add(this.chargeOrb);
 
@@ -460,9 +460,9 @@
       } else {
         this.petMesh = new T.Group();
       }
-      this.petBasePos = new T.Vector3(-4.2, 0.1, 4.6);
+      this.petBasePos = new T.Vector3(-2.7, 0.1, 4.2);
       this.petMesh.position.copy(this.petBasePos);
-      this.petMesh.rotation.y = 2.45; // Faces straight toward the Boss!
+      this.petMesh.rotation.y = 2.52; // Faces straight toward the Boss!
       this.scene.add(this.petMesh);
 
       // Golden Perfect-Parry Aegis Shield around Player Pet
@@ -474,6 +474,13 @@
       this.setPhase(1);
       this._onResize = () => this.resize();
       window.addEventListener('resize', this._onResize);
+      window.addEventListener('orientationchange', this._onResize);
+      if (typeof ResizeObserver !== 'undefined') {
+        this._ro = new ResizeObserver(() => this.resize());
+        this._ro.observe(mountEl);
+      }
+      setTimeout(() => this.resize(), 60);
+      setTimeout(() => this.resize(), 260);
       this.rafId = requestAnimationFrame((ts) => this.loop(ts));
     }
 
@@ -783,14 +790,15 @@
       const sx = this.camShake > 0 ? (Math.random() - 0.5) * this.camShake * 1.1 : 0;
       const sy = this.camShake > 0 ? (Math.random() - 0.5) * this.camShake * 0.85 : 0;
 
-      const isPortrait = (this.camera.aspect || 1) < 1.05;
-      const baseZ = isPortrait ? 18.8 : 14.2;
-      const camX = -2.2 + Math.sin(t * 0.45) * 1.35 + sx;
-      const camY = (isPortrait ? 4.8 : 3.8) + Math.cos(t * 0.65) * 0.28 + sy;
+      const asp = this.camera.aspect || 1;
+      const isNarrow = asp < 1.05;
+      const baseZ = asp < 0.78 ? 19.5 : (isNarrow ? 16.4 : 13.8);
+      const camX = (isNarrow ? -1.4 : -2.0) + Math.sin(t * 0.45) * (isNarrow ? 0.85 : 1.25) + sx;
+      const camY = (isNarrow ? 4.4 : 3.9) + Math.cos(t * 0.65) * 0.24 + sy;
       const camZ = baseZ - this.camZoom * 2.4;
 
       this.camera.position.set(camX, camY, camZ);
-      this.camera.lookAt(0.4, 3.0, -2.5);
+      this.camera.lookAt(0.1, 2.95, -1.8);
 
       this.renderer.render(this.scene, this.camera);
       this.rafId = requestAnimationFrame((n) => this.loop(n));
@@ -801,6 +809,8 @@
       this.disposed = true;
       if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
       window.removeEventListener('resize', this._onResize);
+      window.removeEventListener('orientationchange', this._onResize);
+      if (this._ro) { try { this._ro.disconnect(); } catch (e) {} this._ro = null; }
       try {
         if (this.scene) disposeObj(this.scene);
         if (this.skyTexes) this.skyTexes.forEach((tx) => tx && tx.dispose());

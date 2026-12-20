@@ -1,5 +1,5 @@
 /**
- * blox3d/events/eventManager.js (v13.4 — Admin-Locked Live English Event Engine, Admin Studio & Epic World Boss Raid)
+ * blox3d/events/eventManager.js (v13.5 — Mobile Cinema Split-View & Punchy Mobile WebAudio SFX, Admin Studio & Epic World Boss Raid)
  * Features:
  *   - Admin Event Studio (Schedule Date/Time, 1-Click Quick Launch, XP Multiplier x1.5–x5, Custom Rewards & Egg Drops)
  *   - Automatic Global Pet XP Multiplier Hook on B3D.Pets.Manager.grantPetXp()
@@ -75,48 +75,149 @@
     return h > 0 ? (h + ':' + pad(m) + ':' + pad(sec)) : (pad(m) + ':' + pad(sec));
   }
 
-  function playRaidAudio(kind) {
-    if (typeof window.sfxEnabled !== 'undefined' && !window.sfxEnabled) return;
-    const A = B3D.Assets;
-    if (A && A.Music && A.Music.muted) return;
-    const ctx = A && A.Music && typeof A.Music.ensureContext === 'function' ? A.Music.ensureContext() : null;
-    if (!ctx) return;
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    const now = ctx.currentTime;
-    const tone = (f1, f2, dur, wave, vol, d) => {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = wave; o.frequency.setValueAtTime(f1, now + d);
-      o.frequency.exponentialRampToValueAtTime(Math.max(24, f2), now + d + dur);
-      g.gain.setValueAtTime(vol, now + d); g.gain.exponentialRampToValueAtTime(0.001, now + d + dur);
-      o.connect(g); g.connect(ctx.destination); o.start(now + d); o.stop(now + d + dur + 0.03);
-    };
+  // ==================== STANDALONE MOBILE-READY WEB AUDIO SFX ENGINE ====================
+  const RaidSfx = {
+    ctx: null,
+    master: null,
+    noiseBuf: null,
+    muted: false,
 
-    if (kind === 'hit') {
-      tone(320, 90, 0.24, 'sawtooth', 0.14, 0);
-      tone(640, 220, 0.16, 'triangle', 0.11, 0.04);
-    } else if (kind === 'crit') {
-      tone(520, 110, 0.36, 'sawtooth', 0.18, 0);
-      tone(1046, 1568, 0.25, 'triangle', 0.13, 0.05);
-    } else if (kind === 'ult') {
-      tone(140, 32, 0.95, 'sawtooth', 0.22, 0);
-      [523, 659, 784, 1046, 1318].forEach((hz, i) => tone(hz, hz * 1.05, 0.45, 'triangle', 0.11, 0.08 + i * 0.07));
-    } else if (kind === 'shatter') {
-      [1900, 1480, 2200, 980, 1650].forEach((hz, i) => tone(hz, hz * 0.65, 0.22, 'square', 0.1, i * 0.04));
-      tone(180, 40, 0.55, 'sawtooth', 0.18, 0.05);
-    } else if (kind === 'parry') {
-      tone(1320, 2640, 0.22, 'triangle', 0.16, 0);
-      tone(880, 1760, 0.35, 'sine', 0.14, 0.06);
-    } else if (kind === 'phase') {
-      tone(110, 42, 1.35, 'sawtooth', 0.22, 0);
-      tone(165, 65, 1.15, 'triangle', 0.16, 0.1);
-    } else if (kind === 'alarm') {
-      tone(880, 620, 0.14, 'sawtooth', 0.11, 0);
-      tone(880, 620, 0.14, 'sawtooth', 0.11, 0.18);
-    } else if (kind === 'boss_hit') {
-      tone(150, 38, 0.45, 'sawtooth', 0.20, 0);
-    } else if (kind === 'victory') {
-      [523, 659, 784, 1046].forEach((hz, i) => tone(hz, hz, 0.28, 'triangle', 0.15, i * 0.13));
+    ensure() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!this.ctx) {
+        try {
+          this.ctx = new AC();
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.value = -14;
+          comp.ratio.value = 6;
+          this.master = this.ctx.createGain();
+          this.master.gain.value = 0.85;
+          this.master.connect(comp);
+          comp.connect(this.ctx.destination);
+        } catch (e) { return null; }
+      }
+      if (!this.noiseBuf && this.ctx) {
+        const len = Math.floor(this.ctx.sampleRate * 0.6);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        this.noiseBuf = buf;
+      }
+      return this.ctx;
+    },
+
+    // MUST be called synchronously inside a user tap/click BEFORE any await!
+    unlock() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      try {
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const sBuf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = sBuf;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch (e) {}
+    },
+
+    toggleMute() {
+      this.muted = !this.muted;
+      if (!this.muted) this.unlock();
+      return this.muted;
+    },
+
+    play(kind) {
+      if (this.muted) return;
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const run = () => this._synth(ctx, kind);
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(run).catch(() => {});
+      } else {
+        run();
+      }
+    },
+
+    _synth(ctx, kind) {
+      const out = this.master || ctx.destination;
+      const now = ctx.currentTime + 0.005;
+
+      const tone = (f1, f2, dur, wave, vol, d) => {
+        try {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = wave;
+          o.frequency.setValueAtTime(Math.max(20, f1), now + (d || 0));
+          o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), now + (d || 0) + dur);
+          g.gain.setValueAtTime(0.0001, now + (d || 0));
+          g.gain.linearRampToValueAtTime(vol, now + (d || 0) + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + (d || 0) + dur);
+          o.connect(g); g.connect(out);
+          o.start(now + (d || 0));
+          o.stop(now + (d || 0) + dur + 0.03);
+        } catch (e) {}
+      };
+
+      const noise = (dur, filterType, freqStart, freqEnd, vol, d) => {
+        if (!this.noiseBuf) return;
+        try {
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const flt = ctx.createBiquadFilter();
+          flt.type = filterType || 'lowpass';
+          flt.frequency.setValueAtTime(freqStart, now + (d || 0));
+          flt.frequency.exponentialRampToValueAtTime(Math.max(60, freqEnd), now + (d || 0) + dur);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(vol, now + (d || 0));
+          g.gain.exponentialRampToValueAtTime(0.001, now + (d || 0) + dur);
+          src.connect(flt); flt.connect(g); g.connect(out);
+          src.start(now + (d || 0));
+          src.stop(now + (d || 0) + dur + 0.03);
+        } catch (e) {}
+      };
+
+      if (kind === 'hit') {
+        noise(0.18, 'bandpass', 1800, 320, 0.36, 0);
+        tone(340, 68, 0.22, 'sawtooth', 0.34, 0);
+        tone(760, 220, 0.14, 'triangle', 0.28, 0.02);
+      } else if (kind === 'crit') {
+        noise(0.28, 'highpass', 2400, 600, 0.42, 0);
+        tone(580, 95, 0.32, 'sawtooth', 0.42, 0);
+        tone(1174, 1760, 0.22, 'triangle', 0.32, 0.03);
+        tone(1760, 2349, 0.28, 'sine', 0.26, 0.10);
+      } else if (kind === 'ult') {
+        noise(0.55, 'lowpass', 2200, 140, 0.52, 0.05);
+        tone(180, 30, 0.95, 'sawtooth', 0.48, 0);
+        tone(90, 28, 1.05, 'sine', 0.50, 0.02);
+        [523, 659, 784, 1046, 1568].forEach((hz, i) => tone(hz, hz * 1.04, 0.45, 'triangle', 0.26, 0.08 + i * 0.07));
+      } else if (kind === 'shatter') {
+        noise(0.32, 'highpass', 3800, 1200, 0.45, 0);
+        [2200, 1680, 2600, 1240, 1950].forEach((hz, i) => tone(hz, hz * 0.62, 0.20, 'square', 0.22, i * 0.035));
+        tone(190, 36, 0.52, 'sawtooth', 0.44, 0.04);
+      } else if (kind === 'parry') {
+        noise(0.16, 'bandpass', 4200, 1800, 0.32, 0);
+        tone(1396, 2793, 0.24, 'triangle', 0.38, 0);
+        tone(987, 1975, 0.36, 'sine', 0.34, 0.05);
+        tone(2093, 2093, 0.30, 'sine', 0.22, 0.11);
+      } else if (kind === 'phase') {
+        noise(0.58, 'lowpass', 900, 160, 0.48, 0);
+        tone(130, 36, 1.15, 'sawtooth', 0.45, 0);
+        tone(195, 58, 1.0, 'triangle', 0.34, 0.08);
+      } else if (kind === 'alarm') {
+        tone(920, 620, 0.14, 'sawtooth', 0.30, 0);
+        tone(920, 620, 0.14, 'sawtooth', 0.30, 0.18);
+      } else if (kind === 'boss_hit') {
+        noise(0.35, 'lowpass', 1200, 120, 0.50, 0);
+        tone(160, 32, 0.45, 'sawtooth', 0.48, 0);
+      } else if (kind === 'victory') {
+        [523, 659, 784, 1046, 1318].forEach((hz, i) => tone(hz, hz, 0.34, 'triangle', 0.32, i * 0.12));
+        noise(0.25, 'highpass', 3000, 1500, 0.18, 0.45);
+      }
     }
+  };
+
+  function playRaidAudio(kind) {
+    RaidSfx.play(kind);
   }
 
   // ==================== MAIN LIVE EVENT & COLOSSAL RAID MANAGER ====================
@@ -278,7 +379,16 @@
           '@keyframes b3dEvPhaseIn { 0%{opacity:0;transform:scaleY(0.1) scaleX(1.25)} 18%{opacity:1;transform:scaleY(1) scaleX(1)} 82%{opacity:1;transform:scaleY(1)} 100%{opacity:0;transform:scaleY(0.15)} }',
           '.b3d-ev-shake { animation: b3dEvShake 0.38s ease-out; }',
           '.b3d-ev-float { position:absolute; pointer-events:none; font-weight:900; text-shadow:0 3px 12px rgba(0,0,0,0.95), 0 0 18px currentColor; animation: b3dEvFloat 1.2s ease-out forwards; white-space:nowrap; z-index:45; }',
-          '.b3d-ev-phase-banner { animation: b3dEvPhaseIn 2.6s cubic-bezier(.16,1,.3,1) forwards; }'
+          '.b3d-ev-phase-banner { animation: b3dEvPhaseIn 2.6s cubic-bezier(.16,1,.3,1) forwards; }',
+          '#b3dWorldBossOverlay { position:fixed !important; inset:0 !important; width:100vw !important; height:100dvh !important; height:100vh; z-index:9999 !important; display:flex; flex-direction:column; background:#020617; }',
+          '#b3dWorldBossOverlay.hidden { display:none !important; }',
+          '#b3dRaidStageBox { position:relative; flex:1 1 56%; min-height:220px; width:100%; overflow:hidden; background:#020617; }',
+          '#b3dRaidDeck { flex:0 0 auto; width:100%; max-height:46dvh; overflow-y:auto; }',
+          '@media (orientation: landscape) and (max-height: 540px) {',
+          '  #b3dWorldBossOverlay { flex-direction:row !important; }',
+          '  #b3dRaidStageBox { flex:1 1 58% !important; height:100% !important; min-height:0 !important; }',
+          '  #b3dRaidDeck { flex:0 0 42% !important; width:42% !important; max-width:390px !important; height:100% !important; max-height:100% !important; margin:0 !important; border-radius:0 !important; border-top:none !important; border-right:none !important; border-bottom:none !important; display:flex; flex-direction:column; justify-content:center; }',
+          '}'
         ].join('\n');
         document.head.appendChild(st);
       }
@@ -299,24 +409,29 @@
       const wrap = document.getElementById('b3dViewportWrap');
       if (!wrap) return;
 
-      // 2. Floating Live Event Countdown Banner inside Viewport (below Mission Bar)
+      // 2. Stacked Live Event Countdown Banner inside #b3dTopHud (NEVER overlaps Mission Bar on mobile!)
       if (!document.getElementById('b3dEventLiveBar')) {
         const bar = document.createElement('div');
         bar.id = 'b3dEventLiveBar';
-        bar.className = 'hidden absolute top-[88px] inset-x-2 z-20 pointer-events-auto rounded-xl border-2 border-fuchsia-400/90 px-2.5 py-1.5 flex items-center justify-between gap-2 shadow-[0_0_24px_rgba(217,70,239,0.5)]';
+        bar.className = 'hidden pointer-events-auto rounded-xl border-2 border-fuchsia-400/90 px-2.5 py-1 flex items-center justify-between gap-2 shadow-[0_0_20px_rgba(217,70,239,0.5)]';
         bar.style.background = 'linear-gradient(90deg, rgba(15,23,42,0.92) 0%, rgba(88,28,135,0.92) 50%, rgba(159,18,57,0.92) 100%)';
         bar.innerHTML = [
           '<div class="min-w-0 flex-1">',
             '<div class="flex items-center gap-1.5 flex-wrap">',
               '<span id="b3dEvBarBadge" class="px-1.5 py-0.5 rounded bg-yellow-300 text-slate-950 font-black text-[9px]">⚡ LIVE EVENT</span>',
-              '<span id="b3dEvBarTitle" class="font-black text-white text-xs truncate">Event Title</span>',
+              '<span id="b3dEvBarTitle" class="font-black text-white text-[11px] sm:text-xs truncate">Event Title</span>',
             '</div>',
-            '<div id="b3dEvBarMeta" class="text-[10px] font-bold text-cyan-200 truncate">⏱️ 00:00 • Pet XP x3</div>',
+            '<div id="b3dEvBarMeta" class="text-[9px] sm:text-[10px] font-bold text-cyan-200 truncate">⏱️ 00:00 • Pet XP x3</div>',
           '</div>',
-          '<button type="button" id="b3dEvBarPlayBtn" class="kid-bouncy-btn shrink-0 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-rose-400 text-slate-950 font-black text-xs shadow-lg">⚔️ ลุยเลย!</button>'
+          '<button type="button" id="b3dEvBarPlayBtn" class="kid-bouncy-btn shrink-0 px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-400 to-rose-400 text-slate-950 font-black text-[11px] shadow-lg">⚔️ ลุยเลย!</button>'
         ].join('');
-        wrap.appendChild(bar);
-        document.getElementById('b3dEvBarPlayBtn').onclick = () => this.launchActiveEvent();
+        const topHud = document.getElementById('b3dTopHud');
+        if (topHud) topHud.appendChild(bar);
+        else wrap.appendChild(bar);
+        document.getElementById('b3dEvBarPlayBtn').onclick = () => {
+          RaidSfx.unlock();
+          this.launchActiveEvent();
+        };
       }
 
       // 3. Admin Event Studio Modal
@@ -382,94 +497,96 @@
         });
       }
 
-      // 4. EPIC FULL-VIEWPORT 3D COLOSSAL WORLD BOSS RAID OVERLAY
-      if (!document.getElementById('b3dWorldBossOverlay')) {
+      // 4. TRUE FULL-SCREEN SPLIT-VIEW 3D COLOSSAL WORLD BOSS RAID OVERLAY (Zero UI Overlap on Mobile!)
+      const oldWb = document.getElementById('b3dWorldBossOverlay');
+      if (oldWb) oldWb.remove();
+      {
         const wb = document.createElement('div');
         wb.id = 'b3dWorldBossOverlay';
-        wb.className = 'hidden absolute inset-0 z-[55] bg-slate-950 flex flex-col justify-between overflow-hidden select-none';
+        wb.className = 'hidden select-none';
         wb.innerHTML = [
-          // 3D Live Stage Canvas Mount (fills entire background!)
-          '<div id="b3dRaid3dMount" class="absolute inset-0 z-0"></div>',
+          // ==================== SECTION A: DEDICATED UNOBSTRUCTED 3D STAGE ====================
+          '<div id="b3dRaidStageBox">',
+            // 3D Live Stage Canvas Mount (100% open & centered!)
+            '<div id="b3dRaid3dMount" class="absolute inset-0 z-0"></div>',
 
-          // 2D VFX Overlay (Screen Flash, Phase Cut-In, Floating Damage Numbers)
-          '<div id="b3dRaidVfxLayer" class="absolute inset-0 z-20 pointer-events-none overflow-hidden">',
-            '<div id="b3dRaidFlash" class="absolute inset-0 opacity-0 transition-opacity duration-150"></div>',
-            '<div id="b3dRaidPhaseCutIn" class="hidden absolute inset-x-0 top-[36%] flex justify-center"></div>',
-          '</div>',
-
-          // TOP GRAND BOSS HUD (HP BAR, PHASE, SHIELD BREAK, CHARGE BAR, MVP, FULLSCREEN, EXIT)
-          '<div class="relative z-30 p-2 bg-gradient-to-b from-slate-950/95 via-slate-950/80 to-transparent space-y-1.5">',
-            '<div class="flex items-center justify-between gap-1.5">',
-              '<div class="flex items-center gap-1.5 min-w-0">',
-                '<span id="b3dRaidPhasePill" class="px-2 py-0.5 rounded-md bg-indigo-600 border border-cyan-300 text-white font-black text-[10px] shrink-0">PHASE 1</span>',
-                '<span id="b3dRaidBossTitle" class="font-black text-white text-xs sm:text-sm truncate drop-shadow">⛩️ HEIAN SOVEREIGN SUKUNA</span>',
-              '</div>',
-              '<div class="flex items-center gap-1 shrink-0">',
-                '<span id="b3dRaidTimerPill" class="px-2 py-0.5 rounded-lg bg-slate-900/90 border border-amber-400/60 text-amber-300 font-black text-[10px]">⏱️ 29:59</span>',
-                '<button type="button" id="b3dRaidFsBtn" class="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-black text-[11px]" title="เต็มจอ">⛶</button>',
-                '<button type="button" id="b3dRaidExitBtn" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-rose-700 text-white font-black text-[11px]">✕</button>',
-              '</div>',
+            // 2D VFX Overlay (Screen Flash, Phase Cut-In, Floating Damage Numbers)
+            '<div id="b3dRaidVfxLayer" class="absolute inset-0 z-20 pointer-events-none overflow-hidden">',
+              '<div id="b3dRaidFlash" class="absolute inset-0 opacity-0 transition-opacity duration-150"></div>',
+              '<div id="b3dRaidPhaseCutIn" class="hidden absolute inset-x-0 top-[34%] flex justify-center"></div>',
             '</div>',
 
-            // Colossal Segmented Boss HP Bar
-            '<div class="relative w-full h-5 rounded-full bg-slate-900/95 border-2 border-red-400/80 overflow-hidden shadow-[0_0_20px_rgba(239,68,68,0.55)]">',
-              '<div id="b3dRaidHpBar" class="h-full bg-gradient-to-r from-rose-600 via-red-500 to-amber-400 transition-all duration-300" style="width:100%"></div>',
-              '<div id="b3dRaidHpTxt" class="absolute inset-0 flex items-center justify-center text-[11px] font-black text-white drop-shadow-[0_1px_4px_#000]">2,200 / 2,200 HP (100%)</div>',
-            '</div>',
-
-            // Tactical Sub-Bars: Shield Break + Boss Ultimate Charge + Family MVP
-            '<div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[10px]">',
-              '<div id="b3dRaidShieldBox" class="px-2 py-1 rounded-lg bg-slate-900/85 border border-cyan-400/50 flex items-center justify-between font-bold text-cyan-200"><span id="b3dRaidShieldTxt">🛡️ เกราะบอส: ปกติ</span></div>',
-              '<div class="px-2 py-1 rounded-lg bg-slate-900/85 border border-rose-500/50 space-y-0.5">',
-                '<div class="flex justify-between font-bold text-rose-200"><span>⚠️ บอสชาร์จพลัง</span><span id="b3dRaidChgPct">0%</span></div>',
-                '<div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="b3dRaidChgBar" class="h-full bg-gradient-to-r from-amber-400 to-rose-600 transition-all duration-200" style="width:0%"></div></div>',
-              '</div>',
-              '<div id="b3dRaidMvpBox" class="hidden sm:flex items-center justify-between px-2 py-1 rounded-lg bg-slate-900/85 border border-amber-400/40 font-bold text-amber-200 truncate">👑 ดาเมจสะสม: 0</div>',
-            '</div>',
-          '</div>',
-
-          // MIDDLE FLOATING PLAYER STATUS (HEARTS, COMBO, PET ULTIMATE)
-          '<div class="relative z-20 px-2.5 flex items-center justify-between pointer-events-none">',
-            '<div class="flex flex-col gap-1">',
-              '<div id="b3dRaidHearts" class="px-2.5 py-0.5 rounded-full bg-slate-950/80 border border-rose-400/50 text-xs font-black tracking-wider">❤️❤️❤️❤️❤️</div>',
-              '<div id="b3dRaidComboPill" class="hidden px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-[11px] shadow-lg">🔥 3 COMBO • x1.3</div>',
-            '</div>',
-            '<div class="px-2.5 py-1 rounded-xl bg-slate-950/80 border border-cyan-400/50 text-right">',
-              '<div class="text-[9px] font-bold text-cyan-200">⚡ อัลติเมทคู่หู</div>',
-              '<div class="w-24 h-2 bg-slate-800 rounded-full overflow-hidden mt-0.5"><div id="b3dRaidUltBar" class="h-full bg-gradient-to-r from-cyan-400 via-purple-400 to-yellow-300 transition-all duration-200" style="width:0%"></div></div>',
-            '</div>',
-          '</div>',
-
-          // BOTTOM ENGLISH COMBAT COMMAND DECK
-          '<div id="b3dRaidDeck" class="relative z-30 m-2 rounded-2xl bg-slate-950/92 backdrop-blur-md border-2 border-amber-400/70 p-2.5 space-y-2 shadow-2xl">',
-            // Parry Urgent Timer Strip
-            '<div id="b3dRaidParryWrap" class="hidden rounded-xl bg-rose-950/90 border border-rose-400 px-2.5 py-1.5 space-y-1">',
-              '<div class="flex justify-between text-[11px] font-black text-yellow-300 animate-pulse"><span>🚨 บอสกำลังปล่อยท่าไม้ตาย! ตอบหรือพูดให้ทันเพื่อ PERFECT PARRY!</span><span id="b3dRaidParrySec">7.0s</span></div>',
-              '<div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden"><div id="b3dRaidParryBar" class="h-full bg-gradient-to-r from-yellow-300 to-rose-500" style="width:100%"></div></div>',
-            '</div>',
-
-            // Word & Audio Row
-            '<div class="flex items-center justify-between gap-2 bg-slate-900/95 rounded-xl px-3 py-2 border border-indigo-400/50">',
-              '<div class="min-w-0">',
-                '<div class="flex items-center gap-2">',
-                  '<span id="b3dRaidWord" class="text-lg sm:text-xl font-black text-yellow-300 tracking-wide uppercase">VICTORY</span>',
-                  '<span id="b3dRaidIpa" class="text-[11px] text-cyan-300 font-bold">/ˈvɪktəri/</span>',
+            // ULTRA-SLIM TOP BOSS HP HEADER (takes only ~54px at very top edge!)
+            '<div class="absolute top-0 inset-x-0 z-30 px-2 pt-1.5 pb-2 bg-gradient-to-b from-slate-950/90 via-slate-950/60 to-transparent space-y-1">',
+              '<div class="flex items-center justify-between gap-1">',
+                '<div class="flex items-center gap-1 min-w-0">',
+                  '<span id="b3dRaidPhasePill" class="px-1.5 py-0.5 rounded bg-indigo-600 border border-cyan-300 text-white font-black text-[9px] shrink-0">PHASE 1</span>',
+                  '<span id="b3dRaidBossTitle" class="font-black text-white text-[11px] sm:text-sm truncate drop-shadow">⛩️ HEIAN SOVEREIGN SUKUNA</span>',
                 '</div>',
-                '<div id="b3dRaidHint" class="text-[10px] text-slate-300 truncate">เลือกคำแปลที่ถูกต้องเพื่อยิงพลัง หรือกดพูดภาษาอังกฤษเพื่อ CRIT ×2.5!</div>',
+                '<div class="flex items-center gap-1 shrink-0">',
+                  '<span id="b3dRaidTimerPill" class="px-1.5 py-0.5 rounded bg-slate-950/85 border border-amber-400/60 text-amber-300 font-black text-[10px]">⏱️ 29:59</span>',
+                  '<button type="button" id="b3dRaidSfxBtn" class="px-2 py-0.5 rounded bg-slate-900/90 border border-cyan-400/60 text-white font-black text-[11px]" title="เปิด/ปิดเสียงเอฟเฟกต์">🔊</button>',
+                  '<button type="button" id="b3dRaidExitBtn" class="px-2 py-0.5 rounded bg-rose-700/95 hover:bg-rose-600 text-white font-black text-[11px]" title="ออก">✕</button>',
+                '</div>',
+              '</div>',
+
+              // Slim Glowing Boss HP Bar
+              '<div class="relative w-full h-4 rounded-full bg-slate-950/90 border border-red-400/90 overflow-hidden shadow-[0_0_14px_rgba(239,68,68,0.55)]">',
+                '<div id="b3dRaidHpBar" class="h-full bg-gradient-to-r from-rose-600 via-red-500 to-amber-400 transition-all duration-300" style="width:100%"></div>',
+                '<div id="b3dRaidHpTxt" class="absolute inset-0 flex items-center justify-center text-[10px] font-black text-white drop-shadow-[0_1px_3px_#000]">2,200 / 2,200 HP (100%)</div>',
+              '</div>',
+            '</div>',
+
+            // SLIM BOTTOM CORNER BADGES INSIDE 3D STAGE (never blocks center Boss or Pet!)
+            '<div class="absolute bottom-1.5 inset-x-2 z-30 flex items-end justify-between gap-1.5 pointer-events-none">',
+              '<div class="flex flex-col items-start gap-1">',
+                '<div id="b3dRaidComboPill" class="hidden px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-[10px] shadow">🔥 3 COMBO</div>',
+                '<div id="b3dRaidHearts" class="px-2 py-0.5 rounded-full bg-slate-950/80 border border-rose-400/50 text-[11px] font-black tracking-wide">❤️❤️❤️❤️❤️</div>',
+              '</div>',
+
+              '<div class="flex flex-col items-end gap-1 text-[9px]">',
+                '<div id="b3dRaidShieldBox" class="px-2 py-0.5 rounded-lg bg-slate-950/80 border border-cyan-400/50 font-bold text-cyan-200"><span id="b3dRaidShieldTxt">⚔️ ปกติ</span></div>',
+                '<div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-950/80 border border-rose-500/50">',
+                  '<span class="font-bold text-rose-200">⚠️ชาร์จ <span id="b3dRaidChgPct">0%</span></span>',
+                  '<div class="w-12 h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="b3dRaidChgBar" class="h-full bg-gradient-to-r from-amber-400 to-rose-600" style="width:0%"></div></div>',
+                  '<span class="font-bold text-cyan-200">⚡อัลติ</span>',
+                  '<div class="w-12 h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="b3dRaidUltBar" class="h-full bg-gradient-to-r from-cyan-400 to-yellow-300" style="width:0%"></div></div>',
+                '</div>',
+                '<div id="b3dRaidMvpBox" class="hidden sm:block px-2 py-0.5 rounded-lg bg-slate-950/80 border border-amber-400/40 font-bold text-amber-200">👑 ดาเมจสะสม: 0</div>',
+              '</div>',
+            '</div>',
+          '</div>',
+
+          // ==================== SECTION B: SEPARATE COMMAND DECK (NEVER COVERS 3D STAGE!) ====================
+          '<div id="b3dRaidDeck" class="relative z-30 bg-slate-950 border-t-2 border-amber-400/75 px-2.5 py-2 space-y-1.5 shadow-2xl">',
+            // Parry Urgent Timer Strip
+            '<div id="b3dRaidParryWrap" class="hidden rounded-lg bg-rose-950/95 border border-rose-400 px-2 py-1 space-y-0.5">',
+              '<div class="flex justify-between text-[10px] font-black text-yellow-300 animate-pulse"><span>🚨 รีบตอบ/พูดให้ทันเพื่อ PERFECT PARRY!</span><span id="b3dRaidParrySec">7.0s</span></div>',
+              '<div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden"><div id="b3dRaidParryBar" class="h-full bg-gradient-to-r from-yellow-300 to-rose-500" style="width:100%"></div></div>',
+            '</div>',
+
+            // Compact Word & Audio Row
+            '<div class="flex items-center justify-between gap-2 bg-slate-900 rounded-xl px-2.5 py-1.5 border border-indigo-400/50">',
+              '<div class="min-w-0">',
+                '<div class="flex items-center gap-1.5">',
+                  '<span id="b3dRaidWord" class="text-base sm:text-xl font-black text-yellow-300 tracking-wide uppercase">VICTORY</span>',
+                  '<span id="b3dRaidIpa" class="text-[10px] text-cyan-300 font-bold truncate">/ˈvɪktəri/</span>',
+                '</div>',
+                '<div id="b3dRaidHint" class="text-[9px] sm:text-[10px] text-slate-300 truncate">เลือกคำแปลหรือกดพูดภาษาอังกฤษ CRIT ×2.5!</div>',
               '</div>',
               '<div class="flex gap-1 shrink-0">',
-                '<button type="button" id="b3dRaidSpeakSlow" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs">🐢</button>',
-                '<button type="button" id="b3dRaidSpeakNorm" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs">🔊</button>',
+                '<button type="button" id="b3dRaidSpeakSlow" class="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs">🐢</button>',
+                '<button type="button" id="b3dRaidSpeakNorm" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs">🔊</button>',
               '</div>',
             '</div>',
 
-            // 4 Answer Choices
+            // 4 Finger-Friendly Answer Choices
             '<div id="b3dRaidChoices" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>',
 
             // Power Actions: Voice Crit x2.5 + Pet Ultimate Sync
-            '<div class="grid grid-cols-2 gap-2">',
-              '<button type="button" id="b3dRaidVoiceBtn" class="kid-bouncy-btn py-2 rounded-xl bg-gradient-to-r from-pink-600 to-rose-500 hover:brightness-110 border border-pink-300 text-white font-black text-xs shadow-lg">🎙️ พูดภาษาอังกฤษ CRIT ×2.5!</button>',
-              '<button type="button" id="b3dRaidUltBtn" disabled class="kid-bouncy-btn py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-400 font-black text-xs disabled:opacity-50">⚡ อัลติเมทคู่หู (0%)</button>',
+            '<div class="grid grid-cols-2 gap-1.5">',
+              '<button type="button" id="b3dRaidVoiceBtn" class="kid-bouncy-btn py-2 rounded-xl bg-gradient-to-r from-pink-600 to-rose-500 hover:brightness-110 border border-pink-300 text-white font-black text-[11px] sm:text-xs shadow">🎙️ พูด CRIT ×2.5!</button>',
+              '<button type="button" id="b3dRaidUltBtn" disabled class="kid-bouncy-btn py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-400 font-black text-[11px] sm:text-xs disabled:opacity-50">⚡ อัลติคู่หู (0%)</button>',
             '</div>',
           '</div>',
 
@@ -484,19 +601,27 @@
             '</div>',
           '</div>'
         ].join('');
-        wrap.appendChild(wb);
+
+        // Mount directly on document.body so fixed inset-0 fills 100% of mobile screen cleanly!
+        document.body.appendChild(wb);
+
+        // Unlock WebAudio synchronously on ANY touch/tap inside Raid!
+        const unlockHandler = () => RaidSfx.unlock();
+        wb.addEventListener('touchstart', unlockHandler, { passive: true });
+        wb.addEventListener('pointerdown', unlockHandler, { passive: true });
 
         document.getElementById('b3dRaidExitBtn').onclick = () => this.closeWorldBossRaid();
         document.getElementById('b3dRaidResCloseBtn').onclick = () => this.closeWorldBossRaid();
-        document.getElementById('b3dRaidFsBtn').onclick = () => {
-          const fsTop = document.getElementById('b3dFsBtnTop');
-          if (fsTop) fsTop.click();
-          setTimeout(() => { if (this.raidStage) this.raidStage.resize(); }, 260);
+        document.getElementById('b3dRaidSfxBtn').onclick = () => {
+          const muted = RaidSfx.toggleMute();
+          const sb = document.getElementById('b3dRaidSfxBtn');
+          if (sb) sb.textContent = muted ? '🔇' : '🔊';
+          if (!muted) playRaidAudio('parry');
         };
-        document.getElementById('b3dRaidSpeakNorm').onclick = () => { if (this.raid && this.raid.curQ) B3D.Assets.speak(this.raid.curQ.word, false); };
-        document.getElementById('b3dRaidSpeakSlow').onclick = () => { if (this.raid && this.raid.curQ) B3D.Assets.speak(this.raid.curQ.word, true); };
-        document.getElementById('b3dRaidVoiceBtn').onclick = () => this.triggerRaidVoiceAttack();
-        document.getElementById('b3dRaidUltBtn').onclick = () => this.triggerRaidPetUltimate();
+        document.getElementById('b3dRaidSpeakNorm').onclick = () => { RaidSfx.unlock(); if (this.raid && this.raid.curQ) B3D.Assets.speak(this.raid.curQ.word, false); };
+        document.getElementById('b3dRaidSpeakSlow').onclick = () => { RaidSfx.unlock(); if (this.raid && this.raid.curQ) B3D.Assets.speak(this.raid.curQ.word, true); };
+        document.getElementById('b3dRaidVoiceBtn').onclick = () => { RaidSfx.unlock(); this.triggerRaidVoiceAttack(); };
+        document.getElementById('b3dRaidUltBtn').onclick = () => { RaidSfx.unlock(); this.triggerRaidPetUltimate(); };
       }
 
       // 5. VOICE RUSH / WORD SPRINT MINI-EVENT MODAL
@@ -771,8 +896,10 @@
 
     // ==================== EPIC 3D COLOSSAL WORLD BOSS RAID ====================
     async openWorldBossRaid(evt) {
+      RaidSfx.unlock();
       const ov = document.getElementById('b3dWorldBossOverlay');
       if (!ov) return;
+      document.body.style.overflow = 'hidden';
       const diff = DIFF_PRESETS[evt.difficulty] || DIFF_PRESETS.HARD;
       const bossSpec = BOSS_CATALOG[evt.bossId] || BOSS_CATALOG.sukuna_raid;
       const PM = B3D.Pets && B3D.Pets.Manager;
@@ -823,6 +950,7 @@
       this.raid = null;
       const ov = document.getElementById('b3dWorldBossOverlay');
       if (ov) ov.classList.add('hidden');
+      document.body.style.overflow = '';
 
       ['#b3dTopHud', '#b3dBottomBar', '#b3dJoyPad', '.b3d-act-zone', '#b3dLabelsLayer'].forEach((s) => {
         const el = document.querySelector(s); if (el) el.classList.remove('hidden');
@@ -887,13 +1015,13 @@
 
       const shTxt = document.getElementById('b3dRaidShieldTxt');
       if (r.shieldPips > 0) {
-        shTxt.textContent = '🛡️ เกราะบอส: ' + '🔷'.repeat(r.shieldPips) + ' (ลดดาเมจ 65%!)';
+        shTxt.textContent = '🛡️ เกราะ: ' + '🔷'.repeat(r.shieldPips);
         shTxt.className = 'text-cyan-300 font-black';
       } else if (r.breakBonusTurns > 0) {
-        shTxt.textContent = '💥 เกราะแตก! DMG ×2.0 (' + r.breakBonusTurns + ' เทิร์น)';
+        shTxt.textContent = '💥 แตก! ×2 (' + r.breakBonusTurns + 't)';
         shTxt.className = 'text-yellow-300 font-black animate-pulse';
       } else {
-        shTxt.textContent = '⚔️ เกราะบอส: ไม่มีเกราะ';
+        shTxt.textContent = '⚔️ เกราะ: เปิดอยู่';
         shTxt.className = 'text-slate-300 font-bold';
       }
 
@@ -945,9 +1073,9 @@
       opts.forEach((txt) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'kid-bouncy-btn py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-indigo-700 border-2 border-slate-600 hover:border-yellow-300 text-white font-black text-xs transition truncate';
+        b.className = 'kid-bouncy-btn py-2 px-2 rounded-xl bg-slate-800 hover:bg-indigo-700 border-2 border-slate-600 hover:border-yellow-300 text-white font-black text-xs transition truncate';
         b.textContent = txt;
-        b.onclick = () => this.resolveRaidAnswer(txt === q.meaning, false);
+        b.onclick = () => { RaidSfx.unlock(); this.resolveRaidAnswer(txt === q.meaning, false); };
         grid.appendChild(b);
       });
 
