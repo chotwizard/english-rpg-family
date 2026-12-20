@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '13.0';
+  const VERSION = '13.1';
   const THREE_CDNS = [
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
     'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
@@ -898,7 +898,7 @@
       const meta = this.B3D.ZONE_META[zoneId] || { icon: '🌍', thName: zoneId };
       const isHub = Boolean(instance && instance.isHub);
 
-      ['b3dWarpOverlay', 'b3dInvOverlay', 'b3dSummaryOverlay', 'b3dBossOverlay', 'b3dFishOverlay', 'b3dPetOverlay'].forEach((id) => {
+      ['b3dWarpOverlay', 'b3dInvOverlay', 'b3dSummaryOverlay', 'b3dBossOverlay', 'b3dFishOverlay', 'b3dPetOverlay', 'b3dGojoDomainBtn'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
       });
@@ -1516,7 +1516,8 @@
         const eq = PM.getEquippedPet();
         if (eq) {
           const rar = PD.RARITIES[eq.rarity] || PD.RARITIES.common;
-          const topOff = 2.6 * (this.pet.userData.baseScale || 1.0);
+          const hoverOff = this.pet.userData.rig ? Math.max(0, this.pet.userData.rig.position.y) : 0;
+          const topOff = (this.pet.userData.labelYOffset || (2.6 * (this.pet.userData.baseScale || 1.0))) + hoverOff;
           petLabels.push({
             pos: this.pet.position.clone().add(new this.THREE.Vector3(0, topOff, 0)),
             text: eq.nickname + ' Lv.' + eq.level + ' [' + rar.label + ']',
@@ -1567,6 +1568,8 @@
       const layer = document.getElementById('b3dLabelsLayer');
       if (layer) layer.innerHTML = '';
       this.labelPool = [];
+      const gojoBtn = document.getElementById('b3dGojoDomainBtn');
+      if (gojoBtn) gojoBtn.classList.add('hidden');
     }
   }
 
