@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '12.7';
+  const VERSION = '12.8';
   const THREE_CDNS = [
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
     'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
