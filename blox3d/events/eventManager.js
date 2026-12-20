@@ -1,5 +1,5 @@
 /**
- * blox3d/events/eventManager.js (v13.3 — Live English Event Engine, Admin Studio & Epic World Boss Raid)
+ * blox3d/events/eventManager.js (v13.4 — Admin-Locked Live English Event Engine, Admin Studio & Epic World Boss Raid)
  * Features:
  *   - Admin Event Studio (Schedule Date/Time, 1-Click Quick Launch, XP Multiplier x1.5–x5, Custom Rewards & Egg Drops)
  *   - Automatic Global Pet XP Multiplier Hook on B3D.Pets.Manager.grantPetXp()
@@ -140,14 +140,50 @@
       const store = B3D.DataStore ? B3D.DataStore.get() : null;
       let uid = store && store.profile ? store.profile.userId : 'guest';
       let name = store && store.profile ? store.profile.displayName : 'Hero';
+      let role = 'member';
       try {
         if (typeof activeUserId !== 'undefined' && activeUserId) uid = String(activeUserId);
-        if (typeof authSession !== 'undefined' && authSession && authSession.member) {
-          uid = String(authSession.member.userId || uid);
-          name = String(authSession.member.displayName || name);
+        const sess = (typeof authSession !== 'undefined' && authSession) ? authSession : window.authSession;
+        if (sess && sess.member) {
+          uid = String(sess.member.userId || uid);
+          name = String(sess.member.displayName || name);
+          role = String(sess.member.role || (sess.member.isAdmin ? 'admin' : 'member')).toLowerCase();
         }
       } catch (e) {}
-      return { userId: String(uid || 'guest'), displayName: String(name || 'Hero') };
+      return { userId: String(uid || 'guest'), displayName: String(name || 'Hero'), role };
+    }
+
+    isAdminUser() {
+      try {
+        const sess = (typeof authSession !== 'undefined' && authSession) ? authSession : window.authSession;
+        if (sess && sess.member) {
+          const r = String(sess.member.role || '').toLowerCase();
+          return r === 'admin' || sess.member.isAdmin === true;
+        }
+        if (typeof window.isAdmin === 'boolean') return window.isAdmin;
+      } catch (e) {}
+      // Fallback: detect visible Admin button in main header bar
+      const hdr = document.getElementById('mainHeaderBar');
+      if (hdr) {
+        const btns = hdr.querySelectorAll('button');
+        for (let i = 0; i < btns.length; i++) {
+          const b = btns[i];
+          if (/admin/i.test(b.textContent || '') && !b.classList.contains('hidden') && b.offsetParent !== null) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    syncAdminButtonVisibility() {
+      const btn = document.getElementById('b3dBtnOpenEventStudio');
+      const isAdmin = this.isAdminUser();
+      if (btn) btn.classList.toggle('hidden', !isAdmin);
+      if (!isAdmin) {
+        const am = document.getElementById('b3dEventAdminModal');
+        if (am) am.classList.add('hidden');
+      }
     }
 
     isEventClaimed(eventId) {
@@ -215,13 +251,14 @@
       this.engine = engine;
       this.installPetXpHook();
       this.injectStylesAndUi();
+      this.syncAdminButtonVisibility();
       this.refreshEventFromServerAndLocal();
 
       if (this.tickTimer) clearInterval(this.tickTimer);
       this.tickTimer = setInterval(() => this.updateBannerTick(), 1000);
 
       if (this.pollTimer) clearInterval(this.pollTimer);
-      this.pollTimer = setInterval(() => this.refreshEventFromServerAndLocal(), 18000);
+      this.pollTimer = setInterval(() => this.refreshEventFromServerAndLocal(), 10000);
     }
 
     onZoneChanged(zoneId) {
@@ -246,17 +283,18 @@
         document.head.appendChild(st);
       }
 
-      // 1. Add compact "🎉 จัด Event" button to Blox3D Top Bar (accessible to Admin/Dad!)
+      // 1. Add compact "🎉 จัด Event" button to Blox3D Top Bar (STRICTLY ADMIN ONLY!)
       const topBar = document.getElementById('b3dAgeSel') ? document.getElementById('b3dAgeSel').parentNode : null;
       if (topBar && !document.getElementById('b3dBtnOpenEventStudio')) {
         const btn = document.createElement('button');
         btn.id = 'b3dBtnOpenEventStudio';
         btn.type = 'button';
-        btn.className = 'px-2.5 py-1 rounded-lg bg-gradient-to-r from-fuchsia-600 to-rose-500 hover:brightness-110 text-white text-[11px] font-black shadow';
+        btn.className = 'hidden px-2.5 py-1 rounded-lg bg-gradient-to-r from-fuchsia-600 to-rose-500 hover:brightness-110 text-white text-[11px] font-black shadow';
         btn.textContent = '🎉 จัด Event';
         btn.onclick = () => this.openAdminStudio();
         topBar.insertBefore(btn, topBar.firstChild);
       }
+      this.syncAdminButtonVisibility();
 
       const wrap = document.getElementById('b3dViewportWrap');
       if (!wrap) return;
@@ -497,17 +535,35 @@
 
     // ==================== SERVER SYNC & LIVE BANNER ====================
     async refreshEventFromServerAndLocal() {
+      this.syncAdminButtonVisibility();
+      let serverResponded = false;
       let chosen = null;
+      this.lastServerError = '';
+
       if (typeof window.apiCall === 'function') {
         try {
           const res = await window.apiCall('event_get_active', {});
           if (res && res.ok) {
             this.serverOnline = true;
-            if (res.data && res.data.event) chosen = res.data.event;
+            serverResponded = true;
+            chosen = (res.data && res.data.event) ? res.data.event : null;
+            // Sync server truth to local cache (clears stale events when Admin stops them)
+            this.saveLocalEvent(chosen);
+          } else {
+            this.serverOnline = false;
+            this.lastServerError = (res && res.message) ? res.message : 'เซิร์ฟเวอร์ยังไม่รู้จักคำสั่ง event_get_active';
           }
-        } catch (e) { this.serverOnline = false; }
+        } catch (e) {
+          this.serverOnline = false;
+          this.lastServerError = (e && e.message) ? e.message : 'เชื่อมต่อ EventServer.gs ไม่ได้';
+        }
       }
-      if (!chosen) chosen = this.loadLocalEvent();
+
+      // Only fall back to localStorage preview for Admin if server isn't wired yet; kids only see synced server events!
+      if (!serverResponded) {
+        chosen = this.isAdminUser() ? this.loadLocalEvent() : null;
+      }
+
       this.activeEvent = chosen;
       this.updateBannerTick();
     }
@@ -531,7 +587,7 @@
 
       bar.classList.remove('hidden');
       const modeIcons = { WORLD_BOSS: '👹 WORLD BOSS', VOICE_RUSH: '🎙️ VOICE RUSH', WORD_SPRINT: '⚡ WORD SPRINT', CTR_GP: '🏎️ CTR GP' };
-      document.getElementById('b3dEvBarBadge').textContent = (modeIcons[evt.mode] || '🎉 EVENT') + ' • XP ×' + (evt.xpMult || 2);
+      document.getElementById('b3dEvBarBadge').textContent = (modeIcons[evt.mode] || '🎉 EVENT') + ' • XP ×' + (evt.xpMult || 2) + (this.serverOnline ? ' 🌐' : ' (เฉพาะเครื่องนี้)');
       document.getElementById('b3dEvBarTitle').textContent = evt.title || 'English Pet XP Event';
       document.getElementById('b3dEvBarMeta').textContent = '⏱️ เหลือเวลา ' + fmtCountdown(rem) + ' • โบนัส +' + (evt.bonusPetXp || 250) + ' Pet XP' + (evt.bonusEggId && evt.bonusEggId !== 'none' ? ' + ไข่พิเศษ!' : '');
 
@@ -544,9 +600,14 @@
     }
 
     // ==================== ADMIN EVENT STUDIO ====================
-    openAdminStudio() {
+    async openAdminStudio() {
+      if (!this.isAdminUser()) {
+        if (this.engine) this.engine.showBanner('🔒 เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่จัด Event ได้ครับ', 'bg-rose-600 text-white');
+        return;
+      }
       const am = document.getElementById('b3dEventAdminModal');
       if (!am) return;
+      await this.refreshEventFromServerAndLocal();
       const now = Date.now();
       const evt = this.activeEvent || {};
       document.getElementById('evInpTitle').value = evt.title || '⛩️ ศึกโค่นราชาคำสาป สุคุนะ!';
@@ -562,28 +623,53 @@
 
       const hint = document.getElementById('b3dEvSyncHint');
       if (hint) {
-        hint.textContent = this.serverOnline
-          ? '🟢 เชื่อมต่อ EventServer.gs แล้ว — บันทึกแล้วจะขึ้นพร้อมกันทุกเครื่องในบ้าน!'
-          : '🟡 โหมดเครื่องนี้ (Deploy EventServer.gs ใน Apps Script เพื่อซิงก์ทุกเครื่องพร้อมกัน)';
+        if (this.serverOnline) {
+          hint.textContent = '🟢 เชื่อมต่อ EventServer.gs แล้ว — บันทึกแล้วทุกเครื่องของลูกและหลานจะเห็นภายใน 10 วินาที!';
+          hint.className = 'text-[10px] text-emerald-300 font-bold';
+        } else {
+          hint.textContent = '🔴 ยังไม่เชื่อม EventServer.gs (' + (this.lastServerError || 'กรุณาเพิ่มใน Code.gs และ Deploy เวอร์ชันใหม่') + ') — เครื่องลูกหลานจะยังไม่เห็น!';
+          hint.className = 'text-[10px] text-rose-300 font-bold';
+        }
       }
       am.classList.remove('hidden');
     }
 
     async publishEvent(evt) {
-      this.activeEvent = evt;
-      this.saveLocalEvent(evt);
+      if (!this.isAdminUser()) {
+        if (this.engine) this.engine.showBanner('🔒 เฉพาะ Admin เท่านั้นที่ประกาศ Event ได้ครับ', 'bg-rose-600 text-white');
+        return;
+      }
+      let syncedToServer = false;
+      let errMsg = '';
       if (typeof window.apiCall === 'function') {
         try {
           const res = await window.apiCall('event_admin_save', { event: evt });
-          if (res && res.ok) this.serverOnline = true;
-        } catch (e) {}
+          if (res && res.ok) {
+            this.serverOnline = true;
+            syncedToServer = true;
+          } else {
+            this.serverOnline = false;
+            errMsg = (res && res.message) ? res.message : 'เซิร์ฟเวอร์ปฏิเสธหรือยังไม่รู้จัก event_admin_save';
+          }
+        } catch (e) {
+          this.serverOnline = false;
+          errMsg = (e && e.message) ? e.message : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้';
+        }
       }
+
+      this.activeEvent = evt;
+      this.saveLocalEvent(evt);
       this.updateBannerTick();
       document.getElementById('b3dEventAdminModal').classList.add('hidden');
+
       if (this.engine) {
-        this.engine.showBanner('🎉 เปิด Event: ' + evt.title + ' (Pet XP ×' + evt.xpMult + ')!', 'bg-fuchsia-500 text-white');
+        if (syncedToServer) {
+          this.engine.showBanner('🟢 ประกาศ Event สำเร็จลง Google Sheets! ลูกหลานจะเห็นใน 10 วิ!', 'bg-emerald-500 text-slate-950');
+        } else {
+          this.engine.showBanner('⚠️ เปิดได้เฉพาะเครื่องนี้ (เซิร์ฟเวอร์: ' + errMsg + ') — เช็ก EventServer.gs & Deploy เวอร์ชันใหม่!', 'bg-rose-600 text-white');
+        }
       }
-      B3D.Assets.playSfx('hatch');
+      B3D.Assets.playSfx(syncedToServer ? 'hatch' : 'oof');
     }
 
     triggerQuickPreset(key) {
@@ -638,15 +724,22 @@
     }
 
     async stopActiveEvent() {
+      if (!this.isAdminUser()) return;
       const offEvt = this.activeEvent ? Object.assign({}, this.activeEvent, { status: 'OFF' }) : null;
       this.activeEvent = null;
       this.saveLocalEvent(null);
+      let synced = false;
       if (offEvt && typeof window.apiCall === 'function') {
-        try { await window.apiCall('event_admin_save', { event: offEvt }); } catch (e) {}
+        try {
+          const res = await window.apiCall('event_admin_save', { event: offEvt });
+          if (res && res.ok) synced = true;
+        } catch (e) {}
       }
       this.updateBannerTick();
       document.getElementById('b3dEventAdminModal').classList.add('hidden');
-      if (this.engine) this.engine.showBanner('🛑 ปิด Event เรียบร้อยแล้ว', 'bg-slate-800 text-amber-300');
+      if (this.engine) {
+        this.engine.showBanner(synced ? '🛑 ปิด Event ทุกเครื่องเรียบร้อยแล้ว' : '🛑 ปิด Event บนเครื่องนี้แล้ว', 'bg-slate-800 text-amber-300');
+      }
     }
 
     // ==================== LAUNCH ACTIVE EVENT ====================
