@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '13.2';
+  const VERSION = '13.3';
   const THREE_CDNS = [
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
     'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
@@ -26,6 +26,8 @@
     './blox3d/pets/petModels.js',
     './blox3d/pets/petBattle.js',
     './blox3d/pets/petUI.js',
+    './blox3d/events/eventBoss3d.js',
+    './blox3d/events/eventManager.js',
     './blox3d/zones/plazaZone.js',
     './blox3d/zones/forestZone.js',
     './blox3d/zones/desertZone.js',
@@ -144,7 +146,7 @@
         '<div class="min-w-0">' +
           '<div class="flex items-center gap-1.5 flex-wrap">' +
             '<span class="font-extrabold text-white text-sm sm:text-base drop-shadow">🌍 Blox3D Mega Open World</span>' +
-            '<span class="px-1.5 py-0.5 text-[9px] font-black rounded-md bg-yellow-300 text-slate-950">v13.2 Gojo + Sukuna + CTR 6P!</span>' +
+            '<span class="px-1.5 py-0.5 text-[9px] font-black rounded-md bg-yellow-300 text-slate-950">v13.3 Epic World Boss + Events!</span>' +
           '</div>' +
           '<div class="text-xs text-cyan-50 truncate">Blox Plaza 5× • สัตว์เลี้ยง 29 สายพันธุ์ (โกโจ/สุคุนะกางอาณาเขต!) • แข่งรถ 6 คน • 7 โลกอิสระ!</div>' +
         '</div>' +
@@ -912,6 +914,7 @@
         hpWrap.classList.toggle('flex', showHp);
       }
 
+      if (this.B3D.Events && typeof this.B3D.Events.onZoneChanged === 'function') this.B3D.Events.onZoneChanged(zoneId);
       this.updatePlayerHud();
       this.refreshMissionHud();
       scheduleResize3d();
@@ -1512,6 +1515,7 @@
       }
       if (this.B3D) {
         if (this.B3D.Pets && this.B3D.Pets.UI) this.B3D.Pets.UI.close();
+        if (this.B3D.Events && typeof this.B3D.Events.dispose === 'function') this.B3D.Events.dispose();
         if (this.B3D.Pets && this.B3D.Pets.Battle) this.B3D.Pets.Battle.exitBattleHud();
         if (this.B3D.Assets) {
           this.B3D.Assets.stopMic();
@@ -1544,7 +1548,7 @@
   // ==================== 6. OPEN & DISPOSE ENTRY ====================
   async function openBlox3D() {
     if (typeof window.showView === 'function') window.showView('blox3dView');
-    if (typeof window.setLoading === 'function') window.setLoading(true, 'กำลังโหลด Blox3D v13.2 (Gojo + Sukuna + CTR 6P)...');
+    if (typeof window.setLoading === 'function') window.setLoading(true, 'กำลังโหลด Blox3D v13.3 (Epic Events + Colossal World Boss)...');
 
     let THREE;
     try {
@@ -1572,6 +1576,7 @@
     B3D.ZoneManager.attachEngine(engine);
 
     await B3D.TeleportManager.teleportTo('plaza');
+    if (B3D.Events && typeof B3D.Events.attach === 'function') B3D.Events.attach(engine);
     engine.start();
   }
 
