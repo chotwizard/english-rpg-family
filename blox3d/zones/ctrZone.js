@@ -89,12 +89,12 @@
   ];
 
   const AI_RIVALS = [
-    { name: 'Shadow GT-R',   colorHex: '#1e293b', colorNum: 0x1e293b, accent: '#ef4444', stripe: 'twin',      glow: 0xef4444, pace: 1.045, smart: 0.84, aggro: 0.84 },
-    { name: 'Rosso Viper',   colorHex: '#dc2626', colorNum: 0xdc2626, accent: '#fef08a', stripe: 'flame',     glow: 0xf97316, pace: 1.025, smart: 0.80, aggro: 0.76 },
-    { name: 'Nismo Phantom', colorHex: '#f1f5f9', colorNum: 0xf1f5f9, accent: '#0ea5e9', stripe: 'checkered', glow: 0x38bdf8, pace: 1.005, smart: 0.76, aggro: 0.68 },
-    { name: 'Emerald Apex',  colorHex: '#10b981', colorNum: 0x10b981, accent: '#fef08a', stripe: 'lightning', glow: 0x34d399, pace: 0.985, smart: 0.72, aggro: 0.62 },
-    { name: 'Hyper Cortex',  colorHex: '#7e22ce', colorNum: 0x7e22ce, accent: '#facc15', stripe: 'dragon',    glow: 0xc084fc, pace: 1.058, smart: 0.88, aggro: 0.88 }
-  ];
+    { name: 'Shadow GT-R',   colorHex: '#1e293b', colorNum: 0x1e293b, accent: '#ef4444', stripe: 'twin',      glow: 0xef4444, pace: 0.975, smart: 0.68, aggro: 0.50 },
+    { name: 'Rosso Viper',   colorHex: '#dc2626', colorNum: 0xdc2626, accent: '#fef08a', stripe: 'flame',     glow: 0xf97316, pace: 0.955, smart: 0.64, aggro: 0.45 },
+    { name: 'Nismo Phantom', colorHex: '#f1f5f9', colorNum: 0xf1f5f9, accent: '#0ea5e9', stripe: 'checkered', glow: 0x38bdf8, pace: 0.935, smart: 0.60, aggro: 0.40 },
+    { name: 'Emerald Apex',  colorHex: '#10b981', colorNum: 0x10b981, accent: '#fef08a', stripe: 'lightning', glow: 0x34d399, pace: 0.910, smart: 0.55, aggro: 0.35 },
+    { name: 'Hyper Cortex',  colorHex: '#7e22ce', colorNum: 0x7e22ce, accent: '#facc15', stripe: 'dragon',    glow: 0xc084fc, pace: 0.985, smart: 0.72, aggro: 0.55 }
+  ];ด
 
   const ITEMS = {
     missile:   { id: 'missile',   icon: '🚀', label: '🚀 ยิงจรวดล็อกเป้า!' },
@@ -1998,10 +1998,10 @@
                 }
 
                 if (!inEngFocus && rv.attackCd <= 0 && rv.spinTimer <= 0) {
-                  rv.attackCd = 10 + Math.random() * 8;
-                  if (rv.dist > player.dist + 16 && rv.dist < player.dist + 60 && Math.random() < rv.aggro) {
+                  rv.attackCd = 16 + Math.random() * 10;
+                  if (rv.dist > player.dist + 18 && rv.dist < player.dist + 55 && Math.random() < rv.aggro) {
                     spawnTnt(rv.x, rv.dist - 5, rv.id, rv.name);
-                  } else if (rv.dist < player.dist - 12 && rv.dist > player.dist - 68 && Math.random() < rv.aggro * 0.50) {
+                  } else if (rv.dist < player.dist - 14 && rv.dist > player.dist - 62 && Math.random() < rv.aggro * 0.30) {
                     fireMissile(rv, player, false, rv.name);
                     announcer.playCrowdStinger('alarm');
                     announcer.say('warn_missile', ['ระวัง! มีจรวดไล่หลัง รีบกดกระโดดเลย!', 'อันตราย! คู่แข่งยิงจรวดมาแล้ว กดกระโดดหลบเร็ว!'], 'urgent', 6);
@@ -2010,10 +2010,10 @@
                 }
 
                 const gap = rv.dist - player.dist;
-                const rubber = isMultiplayer ? 1.0 : (gap > 70 ? 0.88 : (gap < -55 ? 1.15 : 1.02));
+                const rubber = isMultiplayer ? 0.97 : (gap > 55 ? 0.84 : (gap < -65 ? 1.08 : 0.98));
                 let aiTgt = rv.baseSpeed * rubber * (!isMultiplayer && inEngFocus ? 0.40 : 1.0);
-                if (rv.spinTimer > 0) aiTgt *= 0.34;
-                else if (rv.blueFireTimer > 0) aiTgt *= 1.34;
+                if (rv.spinTimer > 0) aiTgt *= 0.32;
+                else if (rv.blueFireTimer > 0) aiTgt *= 1.22;
 
                 rv.speed += (aiTgt - rv.speed) * Math.min(1, dt * 5.0);
                 rv.dist += rv.speed * dt;
@@ -2094,7 +2094,7 @@
                   announcer.playCrowdStinger('fanfare');
                   announcer.say('shortcut', 'เจ๋งสุดๆ! เจอทางลัดลับแล้ว พุ่งแซงคู่แข่งไปเลย!', 'hype', 6);
                   eng.showBanner('⚡ SHORTCUT!! เข้าทางลัดลับ พุ่งทะยานแซง!! (+180)', 'bg-yellow-300 text-slate-950');
-                } else if (!r.isHuman) { r.blueFireTimer = Math.max(r.blueFireTimer, 2.6); r.dist += 36; }
+                } else if (!r.isHuman) { r.blueFireTimer = Math.max(r.blueFireTimer, 1.8); r.dist += 14; }
               }
             });
           });
