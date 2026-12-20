@@ -59,7 +59,7 @@
     chrono_rift:       { id: 'chrono_rift',       name: 'Chrono Infinity',   th: 'มิติเวลาไร้ขีดจำกัด',     element: 'dark',     power: 72, cd: 3, effect: 'drain', vfx: 'dark',   phrase: 'Chrono infinity!',   unlockReq: { voiceCrits: 10, wordsLearned: 25 } },
     tailed_beast_bomb: { id: 'tailed_beast_bomb', name: 'Tailed Beast Bomb', th: 'กระสุนสัตว์หาง',          element: 'dark',     power: 70, cd: 3, effect: 'burn',  vfx: 'nova',   phrase: 'Tailed beast bomb!', unlockReq: { wordsLearned: 15 } },
     hollow_purple:     { id: 'hollow_purple',     name: 'Hollow Purple',     th: 'มุราซากิ (สีม่วงกลืนกิน)', element: 'dark',    power: 78, cd: 3, effect: 'drain', vfx: 'nova',   phrase: 'Hollow purple!',     unlockReq: { voiceCrits: 6 } },
-    unlimited_void:    { id: 'unlimited_void',    name: 'Unlimited Void',    th: 'กางอาณาเขต: พื้นที่ไร้มาตร', element: 'light',  power: 80, cd: 3, effect: 'stun',  vfx: 'nova',   phrase: 'Unlimited void!',    unlockReq: { voiceCrits: 10 } },
+    unlimited_void:    { id: 'unlimited_void',    name: 'Unlimited Void',    th: 'กางอาณาเขต: พรมแดนไร้ขอบเขต', element: 'light',  power: 80, cd: 3, effect: 'stun',  vfx: 'domain_void', phrase: 'Domain expansion! Unlimited void!' },
     atomic_heat_ray:   { id: 'atomic_heat_ray',   name: 'Atomic Heat Ray',   th: 'ลำแสงปรมาณูสีฟ้า 2026',  element: 'electric', power: 82, cd: 3, effect: 'burn',  vfx: 'bolt',   phrase: 'Atomic heat ray!',   unlockReq: { wordsLearned: 15 } }
   };
 
@@ -379,7 +379,7 @@
       vocab: { word: 'limitless', meaning: 'ไร้ขีดจำกัด', phonetic: '/ˈlɪm.ɪt.ləs/', sample: 'His limitless power bends all space.' },
       colors: { primary: 0x1e293b, secondary: 0xf8fafc, accent: 0x38bdf8, eye: 0x22d3ee },
       pattern: 'galaxy', voicePitch: 320, baseStats: { hp: 146, atk: 42, def: 34, spd: 38 },
-      skills: ['infinity_blue', 'infinity_red', 'hollow_purple'], ultSkill: 'unlimited_void',
+      skills: ['infinity_blue', 'hollow_purple', 'unlimited_void'], ultSkill: 'unlimited_void',
       evolutions: makeStages({ s1: 'Gojo Satoru', s2a: 'Blindfold Gojo', s2b: 'Six Eyes Gojo', s3a: 'Awakened Honored', s3b: 'Domain Master', s4a: 'Strongest Sorcerer', s4b: 'Unlimited Void', flyAt1: true, flyAt2: true, noAutoWings: true, evoItem: 'boss_core', ultSkill: 'unlimited_void' })
     },
     godzilla_2026: {
