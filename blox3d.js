@@ -1,6 +1,6 @@
 /**
  * =====================================================================
- * BLOX3D MEGA OPEN WORLD ENGINE (blox3d.js v11.0 — 5x Plaza + Advanced Pets)
+ * BLOX3D MEGA OPEN WORLD ENGINE (blox3d.js v12.5 — 5x Plaza + Advanced Pets)
  * Drop-in Entry Loader, 3D Runtime Core, 7-State Pet Rig, Audio & 10-Point QA Suite
  * Compatible with English RPG Mastery - Family Edition (GitHub Pages)
  * =====================================================================
@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '12.4';
+  const VERSION = '12.5';
   const THREE_CDNS = [
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
     'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
